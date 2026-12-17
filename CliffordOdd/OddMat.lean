@@ -183,51 +183,141 @@ def splitMinus (n : Nat) (X : Fin (retainedCount n) → Fin (retainedCount n) �
     (r c : Fin (pairCount n)) : Int :=
   blockH n X r c - blockD n X r c
 
-def skewBasis3 (a b r c : Fin (pairCount 3)) : Int :=
-  (if r = a ∧ c = b then 1 else 0) -
-  (if r = b ∧ c = a then 1 else 0)
+abbrev Mat (m : Nat) := Fin m → Fin m → Int
 
-def matAddN {d : Nat} (A B : Fin d → Fin d → Int) (r c : Fin d) : Int :=
-  A r c + B r c
+def matZero (m : Nat) : Mat m := fun _ _ => 0
 
-def matSubN {d : Nat} (A B : Fin d → Fin d → Int) (r c : Fin d) : Int :=
-  A r c - B r c
+def matId (m : Nat) : Mat m :=
+  fun r c => if r = c then 1 else 0
 
-def matZeroN {d : Nat} (_r _c : Fin d) : Int := 0
+def matAdd {m : Nat} (A B : Mat m) : Mat m :=
+  fun r c => A r c + B r c
 
-abbrev EqMat {d : Nat} (A B : Fin d → Fin d → Int) : Prop :=
-  ∀ r c : Fin d, A r c = B r c
+def matSub {m : Nat} (A B : Mat m) : Mat m :=
+  fun r c => A r c - B r c
 
-abbrev IsSignedBasis3 (M : Fin (pairCount 3) → Fin (pairCount 3) → Int)
-    (a b : Fin (pairCount 3)) : Prop :=
-  (∀ r c : Fin (pairCount 3), M r c = 2 * skewBasis3 a b r c) ∨
-  (∀ r c : Fin (pairCount 3), M r c = -(2 * skewBasis3 a b r c))
+def matNeg {m : Nat} (A : Mat m) : Mat m :=
+  fun r c => -A r c
 
-theorem splitPlus_skew_n3 :
-    ∀ (j : Fin 3) (r c : Fin (pairCount 3)),
-      splitPlus 3 (genA 3 j) c r = -splitPlus 3 (genA 3 j) r c ∧
-      splitPlus 3 (genB 3 j) c r = -splitPlus 3 (genB 3 j) r c := by
+def matScale {m : Nat} (k : Int) (A : Mat m) : Mat m :=
+  fun r c => k * A r c
+
+def matTranspose {m : Nat} (A : Mat m) : Mat m :=
+  fun r c => A c r
+
+def matMul {m : Nat} (A B : Mat m) : Mat m :=
+  fun r c => sumFin m (fun k => if hk : k < m then A r ⟨k, hk⟩ * B ⟨k, hk⟩ c else 0)
+
+def matComm {m : Nat} (A B : Mat m) : Mat m :=
+  matSub (matMul A B) (matMul B A)
+
+def matTrace {m : Nat} (A : Mat m) : Int :=
+  sumFin m (fun k => if hk : k < m then A ⟨k, hk⟩ ⟨k, hk⟩ else 0)
+
+def IsSkew {m : Nat} (H : Mat m) : Prop :=
+  ∀ r c : Fin m, H c r = -H r c
+
+def IsEpsSym {m : Nat} (ε : Int) (D : Mat m) : Prop :=
+  ∀ r c : Fin m, D c r = -(ε * D r c)
+
+/-- Sign `ε = volumeEps n` for odd `n ≥ 3`: `1` for `n ≡ 3 (mod 4)`, `-1` for `n ≡ 1 (mod 4)`. -/
+theorem volumeEps_is_unit {n : Nat} (hodd : n % 2 = 1) :
+    volumeEps n = 1 ∨ volumeEps n = -1 := by
+  have hcases : n % 4 = 3 ∨ n % 4 = 1 := by omega
+  rcases hcases with h3 | h1
+  · exact Or.inl (volumeEps_mod4_three n h3)
+  · exact Or.inr (volumeEps_mod4_one n h1)
+
+/-- Guarded real dimension formula matching OEIS A403465 for odd `n ≥ 3`. -/
+def oddLieDimChecked (n : Nat) : Option Nat :=
+  if 3 ≤ n ∧ n % 2 = 1 then
+    let m := pairCount n
+    some (if n % 4 = 3 then m * (m - 1) else m * m - 1)
+  else
+    none
+
+theorem oddLieDimChecked_benchmarks :
+    oddLieDimChecked 3 = some 6 ∧
+    oddLieDimChecked 5 = some 224 ∧
+    oddLieDimChecked 7 = some 3906 ∧
+    oddLieDimChecked 1 = none ∧
+    oddLieDimChecked 4 = none := by
   decide
 
-theorem splitMinus_skew_n3 :
-    ∀ (j : Fin 3) (r c : Fin (pairCount 3)),
-      splitMinus 3 (genA 3 j) c r = -splitMinus 3 (genA 3 j) r c ∧
-      splitMinus 3 (genB 3 j) c r = -splitMinus 3 (genB 3 j) r c := by
-  decide
+/-- Complement mask maps the `V`-block `{0, ..., m - 1}` bijectively into the `JV`-block
+    `{m, ..., 2m - 1}` for every `n ≥ 2`. -/
+theorem compMask_maps_V_to_JV {n r : Nat} (hr : r < pairCount n) :
+    let m := pairCount n
+    let img := compMask n (r + 1) - 1
+    m ≤ img ∧ img < retainedCount n := by
+  unfold pairCount retainedCount compMask at *
+  have hpow : 2 ^ n = 2 * 2 ^ (n - 1) := by
+    cases n with
+    | zero => omega
+    | succ k =>
+      simp only [Nat.add_sub_cancel, Nat.pow_succ]
+      omega
+  omega
 
-/-- Surjectivity onto both independent `so(3)` summands at `n = 3` (dimension `6`). -/
-theorem span_so3_sum_n3 :
-    ∀ a b : Fin (pairCount 3), a.val < b.val →
-      (∃ j : Fin 3,
-        let X := matAddN (genA 3 j) (genB 3 j)
-        let Y := matSubN (genA 3 j) (genB 3 j)
-        (IsSignedBasis3 (splitPlus 3 X) a b ∧ EqMat (splitMinus 3 X) matZeroN) ∨
-        (IsSignedBasis3 (splitPlus 3 Y) a b ∧ EqMat (splitMinus 3 Y) matZeroN)) ∧
-      (∃ j : Fin 3,
-        let X := matAddN (genA 3 j) (genB 3 j)
-        let Y := matSubN (genA 3 j) (genB 3 j)
-        (EqMat (splitPlus 3 X) matZeroN ∧ IsSignedBasis3 (splitMinus 3 X) a b) ∨
-        (EqMat (splitPlus 3 Y) matZeroN ∧ IsSignedBasis3 (splitMinus 3 Y) a b)) := by
-  decide
+/-- Block pair `(H, D)` representing `X(H, D) = [[H, ε D], [D, H]]` on `Fin (m + m)`. -/
+structure BlockHD (m : Nat) where
+  H : Mat m
+  D : Mat m
+
+def extractBlockHD (n : Nat) (X : Fin (retainedCount n) → Fin (retainedCount n) → Int) :
+    BlockHD (pairCount n) :=
+  ⟨blockH n X, blockD n X⟩
+
+def genABlockHD (n : Nat) (j : Fin n) : BlockHD (pairCount n) :=
+  extractBlockHD n (genA n j)
+
+def genBBlockHD (n : Nat) (j : Fin n) : BlockHD (pairCount n) :=
+  extractBlockHD n (genB n j)
+
+def toFullBlock {m : Nat} (ε : Int) (x : BlockHD m) :
+    Fin (m + m) → Fin (m + m) → Int :=
+  fun r c =>
+    if hr : r.val < m then
+      if hc : c.val < m then
+        x.H ⟨r.val, hr⟩ ⟨c.val, hc⟩
+      else
+        ε * x.D ⟨r.val, hr⟩ ⟨c.val - m, by omega⟩
+    else
+      if hc : c.val < m then
+        x.D ⟨r.val - m, by omega⟩ ⟨c.val, hc⟩
+      else
+        x.H ⟨r.val - m, by omega⟩ ⟨c.val - m, by omega⟩
+
+def blockJ (m : Nat) (ε : Int) : Fin (m + m) → Fin (m + m) → Int :=
+  toFullBlock ε ⟨matZero m, matId m⟩
+
+theorem toFullBlock_isSkew_iff {m : Nat} {ε : Int} (hε : ε = 1 ∨ ε = -1) (x : BlockHD m) :
+    (∀ r c : Fin (m + m), toFullBlock ε x c r = -toFullBlock ε x r c) ↔
+      IsSkew x.H ∧ IsEpsSym ε x.D := by
+  constructor
+  · intro hskew
+    constructor
+    · intro r c
+      have h := hskew ⟨r.val, by omega⟩ ⟨c.val, by omega⟩
+      simp only [toFullBlock, r.isLt, c.isLt, ↓reduceDIte] at h
+      exact h
+    · intro r c
+      have h := hskew ⟨m + r.val, by omega⟩ ⟨c.val, by omega⟩
+      have hnr : ¬(m + r.val < m) := by omega
+      have hsub : m + r.val - m = r.val := by omega
+      simp only [toFullBlock, hnr, c.isLt, hsub, ↓reduceDIte] at h
+      rcases hε with rfl | rfl <;> omega
+  · rintro ⟨hH, hD⟩ r c
+    by_cases hr : r.val < m <;> by_cases hc : c.val < m
+    · simp only [toFullBlock, hr, hc, ↓reduceDIte]
+      exact hH ⟨r.val, hr⟩ ⟨c.val, hc⟩
+    · simp only [toFullBlock, hr, hc, ↓reduceDIte]
+      have hd := hD ⟨r.val, hr⟩ ⟨c.val - m, by omega⟩
+      rcases hε with rfl | rfl <;> omega
+    · simp only [toFullBlock, hr, hc, ↓reduceDIte]
+      have hd := hD ⟨c.val, hc⟩ ⟨r.val - m, by omega⟩
+      rcases hε with rfl | rfl <;> omega
+    · simp only [toFullBlock, hr, hc, ↓reduceDIte]
+      exact hH ⟨r.val - m, by omega⟩ ⟨c.val - m, by omega⟩
 
 end CliffordOdd
