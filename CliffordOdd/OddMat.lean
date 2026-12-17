@@ -144,11 +144,14 @@ def blockD (n : Nat) (X : Fin (retainedCount n) → Fin (retainedCount n) → In
     (r c : Fin (pairCount n)) : Int :=
   let jr := compMask n (r.val + 1) - 1
   if hjr : jr < retainedCount n then
-    if hc : c.val < retainedCount n then
-      let s := volJ n ⟨jr, hjr⟩ ⟨r.val, by omega⟩
-      volumeEps n * s * X ⟨jr, hjr⟩ ⟨c.val, hc⟩
+    if hr : r.val < retainedCount n then
+      if hc : c.val < retainedCount n then
+        let s := volJ n ⟨jr, hjr⟩ ⟨r.val, hr⟩
+        volumeEps n * s * X ⟨jr, hjr⟩ ⟨c.val, hc⟩
+      else 0
     else 0
   else 0
+
 
 theorem genA_skew_n3 :
     ∀ (j : Fin 3) (r c : Fin (retainedCount 3)),
