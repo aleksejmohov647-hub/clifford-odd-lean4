@@ -175,6 +175,62 @@ theorem genB_block_valid_n3 :
       blockD 3 (genB 3 j) c r = -volumeEps 3 * blockD 3 (genB 3 j) r c := by
   decide
 
+def splitPlus (n : Nat) (X : Fin (retainedCount n) → Fin (retainedCount n) → Int)
+    (r c : Fin (pairCount n)) : Int :=
+  blockH n X r c + blockD n X r c
+
+def splitMinus (n : Nat) (X : Fin (retainedCount n) → Fin (retainedCount n) → Int)
+    (r c : Fin (pairCount n)) : Int :=
+  blockH n X r c - blockD n X r c
+
+def skewBasis3 (a b r c : Fin (pairCount 3)) : Int :=
+  (if r = a ∧ c = b then 1 else 0) -
+  (if r = b ∧ c = a then 1 else 0)
+
+def matAddN {d : Nat} (A B : Fin d → Fin d → Int) (r c : Fin d) : Int :=
+  A r c + B r c
+
+def matSubN {d : Nat} (A B : Fin d → Fin d → Int) (r c : Fin d) : Int :=
+  A r c - B r c
+
+def matZeroN {d : Nat} (_r _c : Fin d) : Int := 0
+
+def EqMat {d : Nat} (A B : Fin d → Fin d → Int) : Prop :=
+  ∀ r c : Fin d, A r c = B r c
+
+def IsSignedBasis3 (M : Fin (pairCount 3) → Fin (pairCount 3) → Int)
+    (a b : Fin (pairCount 3)) : Prop :=
+  (∀ r c, M r c = 2 * skewBasis3 a b r c) ∨
+  (∀ r c, M r c = -(2 * skewBasis3 a b r c))
+
+theorem splitPlus_skew_n3 :
+    ∀ (j : Fin 3) (r c : Fin (pairCount 3)),
+      splitPlus 3 (genA 3 j) c r = -splitPlus 3 (genA 3 j) r c ∧
+      splitPlus 3 (genB 3 j) c r = -splitPlus 3 (genB 3 j) r c := by
+  decide
+
+theorem splitMinus_skew_n3 :
+    ∀ (j : Fin 3) (r c : Fin (pairCount 3)),
+      splitMinus 3 (genA 3 j) c r = -splitMinus 3 (genA 3 j) r c ∧
+      splitMinus 3 (genB 3 j) c r = -splitMinus 3 (genB 3 j) r c := by
+  decide
+
+/-- Surjectivity onto both independent `so(3)` summands at `n = 3` (dimension `6`). -/
+theorem span_so3_sum_n3 :
+    ∀ a b : Fin (pairCount 3), a.val < b.val →
+      (∃ j : Fin 3,
+        let X := matAddN (genA 3 j) (genB 3 j)
+        let Y := matSubN (genA 3 j) (genB 3 j)
+        (IsSignedBasis3 (splitPlus 3 X) a b ∧ EqMat (splitMinus 3 X) matZeroN) ∨
+        (IsSignedBasis3 (splitPlus 3 Y) a b ∧ EqMat (splitMinus 3 Y) matZeroN)) ∧
+      (∃ j : Fin 3,
+        let X := matAddN (genA 3 j) (genB 3 j)
+        let Y := matSubN (genA 3 j) (genB 3 j)
+        (EqMat (splitPlus 3 X) matZeroN ∧ IsSignedBasis3 (splitMinus 3 X) a b) ∨
+        (EqMat (splitPlus 3 Y) matZeroN ∧ IsSignedBasis3 (splitMinus 3 Y) a b)) := by
+  decide
+
 end CliffordOdd
+
 
 
