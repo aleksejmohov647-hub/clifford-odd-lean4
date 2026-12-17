@@ -195,13 +195,13 @@ def matSubN {d : Nat} (A B : Fin d → Fin d → Int) (r c : Fin d) : Int :=
 
 def matZeroN {d : Nat} (_r _c : Fin d) : Int := 0
 
-def EqMat {d : Nat} (A B : Fin d → Fin d → Int) : Prop :=
+abbrev EqMat {d : Nat} (A B : Fin d → Fin d → Int) : Prop :=
   ∀ r c : Fin d, A r c = B r c
 
-def IsSignedBasis3 (M : Fin (pairCount 3) → Fin (pairCount 3) → Int)
+abbrev IsSignedBasis3 (M : Fin (pairCount 3) → Fin (pairCount 3) → Int)
     (a b : Fin (pairCount 3)) : Prop :=
-  (∀ r c, M r c = 2 * skewBasis3 a b r c) ∨
-  (∀ r c, M r c = -(2 * skewBasis3 a b r c))
+  (∀ r c : Fin (pairCount 3), M r c = 2 * skewBasis3 a b r c) ∨
+  (∀ r c : Fin (pairCount 3), M r c = -(2 * skewBasis3 a b r c))
 
 theorem splitPlus_skew_n3 :
     ∀ (j : Fin 3) (r c : Fin (pairCount 3)),
@@ -231,6 +231,3 @@ theorem span_so3_sum_n3 :
   decide
 
 end CliffordOdd
-
-
-
