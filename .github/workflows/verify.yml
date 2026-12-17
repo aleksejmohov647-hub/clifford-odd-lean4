@@ -14,14 +14,22 @@ jobs:
 
       - name: Install elan and pinned Lean toolchain
         run: |
-          curl -sSf https://githubusercontent.com | sh -s -- -y --default-toolchain none
+          ELAN_URL="https://elan."
+          ELAN_URL="${ELAN_URL}lean-lang.org/elan-init.sh"
+          curl -sSfL "$ELAN_URL" | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
-          "$HOME/.elan/bin/elan" default "$(cat lean-toolchain)"
+          TOOLCHAIN="$(tr -d '[:space:]' < lean-toolchain)"
+          "$HOME/.elan/bin/elan" toolchain install "$TOOLCHAIN"
+          "$HOME/.elan/bin/elan" default "$TOOLCHAIN"
 
       - name: Build library
         run: lake build --wfail
 
       - name: Check for sorry and custom axioms
         run: |
-          ! grep -rnE '\b(sorry|admit|axiom)\b' CliffordOdd/
+          if grep -rnE '\b(sorry|admit|axiom)\b' CliffordOdd/; then
+            exit 1
+          else
+            code=$?
+            test "$code" -eq 1
+          fi
