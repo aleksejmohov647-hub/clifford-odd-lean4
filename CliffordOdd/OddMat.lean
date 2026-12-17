@@ -26,7 +26,7 @@ theorem volumeEps_mod4_three (n : Nat) (h : n % 4 = 3) :
     have h1 : n % 2 = 1 := by omega
     have h2 : (2 * q + 1) % 2 = 1 := by omega
     rw [h1, h2]
-    rfl
+    
   rw [hdiv, hmod]
   simp
 
