@@ -1,1 +1,6 @@
+name = "clifford-odd-lean4"
+defaultTargets = ["CliffordOdd"]
+
+[[lean_lib]]
+name = "CliffordOdd"
 
