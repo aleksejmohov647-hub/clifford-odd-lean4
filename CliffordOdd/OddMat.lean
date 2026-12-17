@@ -86,4 +86,51 @@ theorem odd_benchmark_dimensions :
     (pairCount 7 = 63 ∧ oddLieDim 7 = 3906) := by
   decide
 
+def sumFin : (k : Nat) → (Nat → Int) → Int
+  | 0, _ => 0
+  | k + 1, f => sumFin k f + f k
+
+def matMulN {d : Nat} (A B : Fin d → Fin d → Int) (i j : Fin d) : Int :=
+  sumFin d (fun k => if hk : k < d then A i ⟨k, hk⟩ * B ⟨k, hk⟩ j else 0)
+
+def matCommN {d : Nat} (A B : Fin d → Fin d → Int) (i j : Fin d) : Int :=
+  matMulN A B i j - matMulN B A i j
+
+def genA (n : Nat) (j : Fin n) (row col : Fin (retainedCount n)) : Int :=
+  let mc := col.val + 1
+  let mr := row.val + 1
+  let bit := 1 <<< j.val
+  if (bit ^^^ mc) = mr then gradePhase n mc * leftMulSign j.val mc else 0
+
+def genB (n : Nat) (j : Fin n) (row col : Fin (retainedCount n)) : Int :=
+  let mc := col.val + 1
+  let mr := row.val + 1
+  let bit := 1 <<< j.val
+  if (mc ^^^ bit) = mr then gradePhase n mc * rightMulSign n j.val mc else 0
+
+def volJ (n : Nat) (row col : Fin (retainedCount n)) : Int :=
+  let mc := col.val + 1
+  let mr := row.val + 1
+  if compMask n mc = mr then
+    let p : Int := if (popcountN n mc) % 2 = 0 then -1 else 1
+    p * volumeMulSign n mc
+  else 0
+
+theorem volJ_sq_n3 :
+    ∀ i j : Fin (retainedCount 3),
+      matMulN (volJ 3) (volJ 3) i j =
+        if i = j then volumeEps 3 else 0 := by
+  decide
+
+theorem genA_comm_volJ_n3 :
+    ∀ (j : Fin 3) (i k : Fin (retainedCount 3)),
+      matCommN (genA 3 j) (volJ 3) i k = 0 := by
+  decide
+
+theorem genB_comm_volJ_n3 :
+    ∀ (j : Fin 3) (i k : Fin (retainedCount 3)),
+      matCommN (genB 3 j) (volJ 3) i k = 0 := by
+  decide
+
 end CliffordOdd
+
