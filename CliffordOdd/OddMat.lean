@@ -132,5 +132,46 @@ theorem genB_comm_volJ_n3 :
       matCommN (genB 3 j) (volJ 3) i k = 0 := by
   decide
 
+def blockH (n : Nat) (X : Fin (retainedCount n) → Fin (retainedCount n) → Int)
+    (r c : Fin (pairCount n)) : Int :=
+  if hr : r.val < retainedCount n then
+    if hc : c.val < retainedCount n then
+      X ⟨r.val, hr⟩ ⟨c.val, hc⟩
+    else 0
+  else 0
+
+def blockD (n : Nat) (X : Fin (retainedCount n) → Fin (retainedCount n) → Int)
+    (r c : Fin (pairCount n)) : Int :=
+  let jr := compMask n (r.val + 1) - 1
+  if hjr : jr < retainedCount n then
+    if hc : c.val < retainedCount n then
+      let s := volJ n ⟨jr, hjr⟩ ⟨r.val, by omega⟩
+      volumeEps n * s * X ⟨jr, hjr⟩ ⟨c.val, hc⟩
+    else 0
+  else 0
+
+theorem genA_skew_n3 :
+    ∀ (j : Fin 3) (r c : Fin (retainedCount 3)),
+      genA 3 j c r = -genA 3 j r c := by
+  decide
+
+theorem genB_skew_n3 :
+    ∀ (j : Fin 3) (r c : Fin (retainedCount 3)),
+      genB 3 j c r = -genB 3 j r c := by
+  decide
+
+theorem genA_block_valid_n3 :
+    ∀ (j : Fin 3) (r c : Fin (pairCount 3)),
+      blockH 3 (genA 3 j) c r = -blockH 3 (genA 3 j) r c ∧
+      blockD 3 (genA 3 j) c r = -volumeEps 3 * blockD 3 (genA 3 j) r c := by
+  decide
+
+theorem genB_block_valid_n3 :
+    ∀ (j : Fin 3) (r c : Fin (pairCount 3)),
+      blockH 3 (genB 3 j) c r = -blockH 3 (genB 3 j) r c ∧
+      blockD 3 (genB 3 j) c r = -volumeEps 3 * blockD 3 (genB 3 j) r c := by
+  decide
+
 end CliffordOdd
+
 
