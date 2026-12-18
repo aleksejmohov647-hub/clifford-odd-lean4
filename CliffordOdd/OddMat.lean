@@ -572,5 +572,45 @@ theorem cubicDefectRankF2_eq_24 :
     cubicDefectEchelonF2.length = 24 := by
   decide
 
+-- === PART 5 ===
+/-- Первичные термы без скалярного нуля:
+    левое и правое стирание разделены, а перестановка скобок оставляет косой след. -/
+inductive SkewTerm where
+  | atom : SkewTerm
+  | zeroL : SkewTerm
+  | zeroR : SkewTerm
+  | join : SkewTerm → SkewTerm → SkewTerm
+  | skewRem : SkewTerm → SkewTerm → SkewTerm → SkewTerm
+  deriving DecidableEq, Repr
+
+/-- Направленный шаг переассоциации: `(a · b) · c` не стирается бесследно,
+    а порождает косой остаток `skewRem a b c` рядом с `a · (b · c)`. -/
+inductive ReassocStep : SkewTerm → SkewTerm → Prop where
+  | shift (a b c : SkewTerm) :
+      ReassocStep (.join (.join a b) c) (.join (.skewRem a b c) (.join a (.join b c)))
+
+/-- Счётчик накопленных косых остатков в терме. -/
+def skewCount : SkewTerm → Nat
+  | .atom => 0
+  | .zeroL => 0
+  | .zeroR => 0
+  | .join x y => skewCount x + skewCount y
+  | .skewRem a b c => skewCount a + skewCount b + skewCount c + 1
+
+/-- Левое и правое стирание не отождествляются. -/
+theorem zeroL_ne_zeroR : SkewTerm.zeroL ≠ SkewTerm.zeroR := by
+  intro h
+  cases h
+
+/-- Каждый шаг перестановки скобок строго увеличивает число косых остатков
+    и потому необратим без нового следа. -/
+theorem reassocStep_increases_skew {u v : SkewTerm} (h : ReassocStep u v) :
+    skewCount u < skewCount v := by
+  cases h with
+  | shift a b c =>
+    simp [skewCount]
+    omega
+
 end TwistedCliffordN4
+
 
