@@ -819,5 +819,150 @@ theorem rank_crossSeed24_deformed4_eq_17 :
     echelonDeformed4.length = 17 := by
   decide
 
+-- === PART 9 ===
+/-- Координата `col` целочисленного вектора (`0` за пределами длины). -/
+def vecAt (v : List Int) (col : Nat) : Int :=
+  match v[col]? with
+  | some x => x
+  | none => 0
+
+/-- Целочисленная линейная комбинация строк базиса в координате `col`. -/
+def linCombAt (coeffs : List Int) (basis : List (Nat × List Int)) (col : Nat) : Int :=
+  match coeffs, basis with
+  | c :: cs, (_, b) :: rest => c * vecAt b col + linCombAt cs rest col
+  | _, _ => 0
+
+private theorem linCombAt_zero_of_all_zero
+    (coeffs : List Int) (basis : List (Nat × List Int)) (col : Nat)
+    (hzero : ∀ entry ∈ basis, vecAt entry.2 col = 0) :
+    linCombAt coeffs basis col = 0 := by
+  induction coeffs generalizing basis with
+  | nil =>
+    simp [linCombAt]
+  | cons c cs ih =>
+    cases basis with
+    | nil =>
+      simp [linCombAt]
+    | cons entry rest =>
+      have hhead : vecAt entry.2 col = 0 := hzero entry (List.mem_cons_self ..)
+      have htail : ∀ e ∈ rest, vecAt e.2 col = 0 :=
+        fun e he => hzero e (List.mem_cons_of_mem entry he)
+      simp [linCombAt, hhead, ih rest htail]
+
+/-- Если `isRowEchelonBasis basis = true`, то единственная целочисленная линейная
+    комбинация строк `basis`, равная нулю во всех координатах, имеет все коэффициенты `0`. -/
+theorem isRowEchelonBasis_linearIndependent
+    (basis : List (Nat × List Int)) (coeffs : List Int)
+    (hlen : coeffs.length = basis.length)
+    (hech : isRowEchelonBasis basis = true)
+    (hcomb : ∀ col : Nat, linCombAt coeffs basis col = 0) :
+    ∀ c ∈ coeffs, c = 0 := by
+  induction basis generalizing coeffs with
+  | nil =>
+    cases coeffs with
+    | nil =>
+      intro c hc
+      cases hc
+    | cons _ _ =>
+      cases hlen
+  | cons entry rest ih =>
+    rcases entry with ⟨p, b⟩
+    cases coeffs with
+    | nil =>
+      cases hlen
+    | cons c cs =>
+      simp only [List.length_cons, Nat.succ.injEq] at hlen
+      simp only [isRowEchelonBasis, Bool.and_eq_true] at hech
+      rcases hech with ⟨⟨⟨_, hpivot⟩, hbelow⟩, hrest⟩
+      have hbp_ne : vecAt b p ≠ 0 := by
+        unfold vecAt
+        cases hget : b[p]? with
+        | none =>
+          simp [hget] at hpivot
+        | some bp =>
+          simp only [hget, bne_iff_ne] at hpivot
+          exact hpivot
+      have hrest_zero : ∀ e ∈ rest, vecAt e.2 p = 0 := by
+        intro e he
+        have hall := List.all_eq_true.mp hbelow e he
+        simp only [Bool.and_eq_true] at hall
+        have hrp := hall.2
+        unfold vecAt
+        cases hget : e.2[p]? with
+        | none =>
+          simp [hget] at hrp
+        | some rp =>
+          simp only [hget, beq_iff_eq] at hrp
+          exact hrp
+      have hcol_p := hcomb p
+      simp only [linCombAt, linCombAt_zero_of_all_zero cs rest p hrest_zero, Int.add_zero] at hcol_p
+      have hc0 : c = 0 := by
+        rcases Int.mul_eq_zero.mp hcol_p with h1 | h2
+        · exact h1
+        · exact False.elim (hbp_ne h2)
+      have hcomb_rest : ∀ col : Nat, linCombAt cs rest col = 0 := by
+        intro col
+        have hc := hcomb col
+        simp only [linCombAt, hc0, Int.zero_mul, Int.zero_add] at hc
+        exact hc
+      intro x hx
+      rcases List.mem_cons.mp hx with rfl | hxs
+      · exact hc0
+      · exact ih cs hlen hrest hcomb_rest x hxs
+
+/-- Ступенчатый базис перекрёстного слоя для кубической деформации `cubicBasis a b c`. -/
+def cubicCrossEchelon (t : Fin 4 × Fin 4 × Fin 4) : List (Nat × List Int) :=
+  buildEchelon14 (crossSeed24 (deformClifford (cubicBasis t.1 t.2.1 t.2.2)))
+
+/-- Ожидаемая длина ступенчатого базиса `crossSeed24` на тройке `(a, b, c)` с `b < c`:
+    `17` при попарно различных индексах и `18` при `a = b ∨ a = c`. -/
+def expectedCubicCrossRank (t : Fin 4 × Fin 4 × Fin 4) : Nat :=
+  if isDistinctTriple t then 17 else 18
+
+/-- Совместная проверка ступенчатой формы `isRowEchelonBasis` и длины `17` / `18`. -/
+def checkCubicCrossCertified (t : Fin 4 × Fin 4 × Fin 4) : Bool :=
+  let B := cubicCrossEchelon t
+  isRowEchelonBasis B && (B.length == expectedCubicCrossRank t)
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 8000000 in
+theorem distinct_12_cubic_crossRank_certified_bool :
+    ((nonDegenerateCubicTriples.filter isDistinctTriple).all
+      checkCubicCrossCertified) = true := by
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 8000000 in
+theorem repeated_12_cubic_crossRank_certified_bool :
+    ((nonDegenerateCubicTriples.filter (fun t => !isDistinctTriple t)).all
+      checkCubicCrossCertified) = true := by
+  decide
+
+/-- Сертифицированная дихотомия для всех 24 троек `(a, b, c)` (`b < c`):
+    построенный список `cubicCrossEchelon t` удовлетворяет `isRowEchelonBasis`
+    (его строки линейно независимы по `isRowEchelonBasis_linearIndependent`),
+    а значение `exactRank14` равно `17` при попарно различных индексах и `18` иначе. -/
+theorem cubicCrossEchelon_certified (t : Fin 4 × Fin 4 × Fin 4)
+    (ht : t ∈ nonDegenerateCubicTriples) :
+    isRowEchelonBasis (cubicCrossEchelon t) = true ∧
+    exactRank14 (crossSeed24 (deformClifford (cubicBasis t.1 t.2.1 t.2.2))) =
+      if isDistinctTriple t then 17 else 18 := by
+  have hcert : checkCubicCrossCertified t = true := by
+    by_cases hd : isDistinctTriple t = true
+    · have hmem : t ∈ nonDegenerateCubicTriples.filter isDistinctTriple :=
+        List.mem_filter.mpr ⟨ht, hd⟩
+      exact List.all_eq_true.mp distinct_12_cubic_crossRank_certified_bool t hmem
+    · have hnd : (!isDistinctTriple t) = true := by
+        cases h : isDistinctTriple t with
+        | false => rfl
+        | true => exact False.elim (hd h)
+      have hmem : t ∈ nonDegenerateCubicTriples.filter (fun u => !isDistinctTriple u) :=
+        List.mem_filter.mpr ⟨ht, hnd⟩
+      exact List.all_eq_true.mp repeated_12_cubic_crossRank_certified_bool t hmem
+  unfold checkCubicCrossCertified expectedCubicCrossRank at hcert
+  simp only [Bool.and_eq_true, beq_iff_eq] at hcert
+  exact hcert
+
 end TwistedCliffordN4
+
 
