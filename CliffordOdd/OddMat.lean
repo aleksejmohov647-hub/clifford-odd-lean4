@@ -115,4 +115,79 @@ theorem deformClifford_trivial (x y : BasisIdx) :
     (deformClifford trivialTwist).val x y = cliffordSign4.val x y := by
   simp [deformClifford, trivialTwist]
 
+/-- Точный мост: `checkSymBool A = true` влечёт `IsSym14 A`. -/
+theorem isSym14_of_checkSymBool {A : Mat14} (h : checkSymBool A = true) : IsSym14 A := by
+  intro i j
+  unfold checkSymBool at h
+  rw [List.all_eq_true] at h
+  have hi := h i (by simp)
+  rw [List.all_eq_true] at hi
+  have hij := hi j (by simp)
+  exact beq_iff_eq.mp hij
+
+/-- Точный мост: `checkSkewBool A = true` влечёт `IsSkew14 A`. -/
+theorem isSkew14_of_checkSkewBool {A : Mat14} (h : checkSkewBool A = true) : IsSkew14 A := by
+  intro i j
+  unfold checkSkewBool at h
+  rw [List.all_eq_true] at h
+  have hi := h i (by simp)
+  rw [List.all_eq_true] at hi
+  have hij := hi j (by simp)
+  exact beq_iff_eq.mp hij
+
+/-- Точный мост: `checkAssocBool F = true` влечёт `IsAssociativeTwist F`. -/
+theorem isAssociativeTwist_of_checkAssocBool {F : SignCochain}
+    (h : checkAssocBool F = true) : IsAssociativeTwist F := by
+  intro x y z
+  unfold checkAssocBool at h
+  rw [List.all_eq_true] at h
+  have hx := h x (by simp)
+  rw [List.all_eq_true] at hx
+  have hy := hx y (by simp)
+  rw [List.all_eq_true] at hy
+  have hz := hy z (by simp)
+  exact beq_iff_eq.mp hz
+
+/-- Настоящая `Prop`-теорема ассоциативности эталона `Cl(4, 0)`. -/
+theorem cliffordSign4_isAssociative : IsAssociativeTwist cliffordSign4 :=
+  isAssociativeTwist_of_checkAssocBool cliffordSign4_assoc_bool
+
+/-- Настоящая `Prop`-теорема: `deformClifford cubicTwist` не ассоциативен. -/
+theorem deformed_not_isAssociative : ¬ IsAssociativeTwist (deformClifford cubicTwist) := by
+  intro h
+  have hw := h ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨4, by decide⟩
+  rw [coboundary3_deformed_witness] at hw
+  cases hw
+
+/-- Настоящая `Prop`-теорема кососимметричности `[L_{e_0}, R_{e_1}]` после твиста. -/
+theorem deformed_comm_isSkew_01 :
+    IsSkew14
+      (matComm
+        (compressedL (deformClifford cubicTwist) ⟨0, by decide⟩)
+        (compressedR (deformClifford cubicTwist) ⟨1, by decide⟩)) :=
+  isSkew14_of_checkSkewBool deformed_comm_skew_01
+
+/-- Знаковая замена базиса `s : Z_2^4 → {±1}` (`e_x ↦ s(x) e_x`). -/
+structure BasisGauge where
+  sign : BasisIdx → Int
+  pm_one : ∀ x, sign x = 1 ∨ sign x = -1
+
+/-- 2-кограница `∂s(x, y) = s(x) s(y) s(x ⊕ y)`. -/
+def gaugeCoboundary (s : BasisGauge) : SignCochain where
+  val x y := s.sign x * s.sign y * s.sign (xorIdx x y)
+  pm_one x y := by
+    rcases s.pm_one x with hx | hx <;>
+    rcases s.pm_one y with hy | hy <;>
+    rcases s.pm_one (xorIdx x y) with hxy | hxy <;>
+    simp [hx, hy, hxy]
+
+/-- Применение диагональной замены знаков базиса к 2-коцепи `F`. -/
+def applyGauge (s : BasisGauge) (F : SignCochain) : SignCochain where
+  val x y := F.val x y * (gaugeCoboundary s).val x y
+  pm_one x y := by
+    rcases F.pm_one x y with h1 | h1 <;>
+    rcases (gaugeCoboundary s).pm_one x y with h2 | h2 <;>
+    simp [h1, h2]
+
 end TwistedCliffordN4
+
