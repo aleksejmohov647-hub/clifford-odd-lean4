@@ -68,9 +68,8 @@ def deformClifford (δ : SignCochain) : SignCochain where
 def cubicTwist : SignCochain where
   val x y := if (x.val &&& 1) = 1 && (y.val &&& 6) = 6 then -1 else 1
   pm_one x y := by
-    by_cases h : ((x.val &&& 1) = 1 && (y.val &&& 6) = 6) = true
-    · right; simp [h]
-    · left; simp [h]
+    revert x y
+    decide
 
 /-- Сжатый оператор левого умножения `P_W L_{e_k}^{(F)} P_W`. -/
 def compressedL (F : SignCochain) (k : Fin 4) : Mat14 :=
