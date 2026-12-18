@@ -610,6 +610,7 @@ theorem reassocStep_increases_skew {u v : SkewTerm} (h : ReassocStep u v) :
   | shift a b c =>
     simp [skewCount]
     omega
+
 -- === PART 6 ===
 universe u
 
@@ -672,8 +673,9 @@ theorem no_injective_hom_into_associative_of_not_assoc
         F.val x y * F.val (xorIdx x y) z := by
     unfold twistedBasisMul
     dsimp only [ux, uy, uz, UnitSign.toInt]
-    have hxy : (UnitSign.ofInt (1 * 1 * F.val x y)).toInt = F.val x y :=
-      unitSign_ofInt_toInt (by simpa using F.pm_one x y)
+    have hxy : (UnitSign.ofInt (1 * 1 * F.val x y)).toInt = F.val x y := by
+      rw [Int.one_mul, Int.one_mul]
+      exact unitSign_ofInt_toInt (F.pm_one x y)
     rw [hxy]
     have hprod : F.val x y * 1 * F.val (xorIdx x y) z = 1 ∨
         F.val x y * 1 * F.val (xorIdx x y) z = -1 := by
@@ -687,8 +689,9 @@ theorem no_injective_hom_into_associative_of_not_assoc
         F.val y z * F.val x (xorIdx y z) := by
     unfold twistedBasisMul
     dsimp only [ux, uy, uz, UnitSign.toInt]
-    have hyz : (UnitSign.ofInt (1 * 1 * F.val y z)).toInt = F.val y z :=
-      unitSign_ofInt_toInt (by simpa using F.pm_one y z)
+    have hyz : (UnitSign.ofInt (1 * 1 * F.val y z)).toInt = F.val y z := by
+      rw [Int.one_mul, Int.one_mul]
+      exact unitSign_ofInt_toInt (F.pm_one y z)
     rw [hyz]
     have hprod : 1 * F.val y z * F.val x (xorIdx y z) = 1 ∨
         1 * F.val y z * F.val x (xorIdx y z) = -1 := by
@@ -727,6 +730,17 @@ theorem no_injective_hom_gauge_invariant
     exact hnot ((isAssociativeTwist_applyGauge_iff s F).mp h)
   exact no_injective_hom_into_associative_of_not_assoc hnot' mul hassoc φ hhom hinj
 
+/-- Следствие для `deformClifford cubicTwist` (включая все его калибровочные образы). -/
+theorem no_injective_hom_deformed_gauge
+    (s : BasisGauge)
+    {α : Type u} (mul : α → α → α)
+    (hassoc : ∀ x y z : α, mul (mul x y) z = mul x (mul y z))
+    (φ : SignedBasis → α)
+    (hhom : ∀ u v : SignedBasis,
+      φ (twistedBasisMul (applyGauge s (deformClifford cubicTwist)) u v) = mul (φ u) (φ v))
+    (hinj : ∀ u v : SignedBasis, φ u = φ v → u = v) : False :=
+  no_injective_hom_gauge_invariant s deformed_not_isAssociative mul hassoc φ hhom hinj
+
 -- === PART 7 ===
 /-- Если для тройки `(x, y, z)` значение 3-кограницы равно `-1`,
     то `F` не является ассоциативным твистом. -/
@@ -751,14 +765,6 @@ theorem no_injective_hom_of_coboundary3_neg
     (hinj : ∀ u v : SignedBasis, φ u = φ v → u = v) : False :=
   no_injective_hom_gauge_invariant s
     (not_isAssociativeTwist_of_coboundary3_neg hneg) mul hassoc φ hhom hinj
-private theorem coboundary3_pm_one (F : SignCochain) (x y z : BasisIdx) :
-    coboundary3 F x y z = 1 ∨ coboundary3 F x y z = -1 := by
-  unfold coboundary3
-  rcases F.pm_one x y with h1 | h1 <;>
-  rcases F.pm_one (xorIdx x y) z with h2 | h2 <;>
-  rcases F.pm_one y z with h3 | h3 <;>
-  rcases F.pm_one x (xorIdx y z) with h4 | h4 <;>
-  simp [h1, h2, h3, h4]
 
 /-- Все 24 невырожденные кубические деформации `cubicBasis` вместе со всеми
     своими калибровочными образами не допускают инъективного гомоморфизма
@@ -774,23 +780,18 @@ theorem no_injective_hom_all_24_cubic
       φ (twistedBasisMul (applyGauge s (deformClifford (cubicBasis t.1 t.2.1 t.2.2))) u v) =
         mul (φ u) (φ v))
     (hinj : ∀ u v : SignedBasis, φ u = φ v → u = v) : False := by
-  let w := tripleWitness t
+  let w : BasisIdx × BasisIdx × BasisIdx := tripleWitness t
   have hw_bool : isNonAssocOnWitness t = true :=
-    List.all_eq_true.mp all_24_cubic_nonAssoc_on_witness t ht
+    all_24_cubic_nonAssoc_on_witness t ht
   have hne : coboundary3 (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 ≠ 1 := by
-    unfold isNonAssocOnWitness at hw_bool
-    simpa [w] using hw_bool
+    simpa [isNonAssocOnWitness, w] using hw_bool
   have hneg_cubic : coboundary3 (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 = -1 := by
-    rcases coboundary3_pm_one (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 with h1 | hm1
+    rcases coboundary3_pm_one (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 with h1 | h1
     · exact False.elim (hne h1)
-    · exact hm1
-  have hneg :
-      coboundary3 (deformClifford (cubicBasis t.1 t.2.1 t.2.2)) w.1 w.2.1 w.2.2 = -1 := by
+    · exact h1
+  have hneg : coboundary3 (deformClifford (cubicBasis t.1 t.2.1 t.2.2)) w.1 w.2.1 w.2.2 = -1 := by
     rw [coboundary3_deformClifford]
     exact hneg_cubic
   exact no_injective_hom_of_coboundary3_neg s hneg mul hassoc φ hhom hinj
 
 end TwistedCliffordN4
-
-
-
