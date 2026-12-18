@@ -806,4 +806,18 @@ theorem no_injective_hom_all_24_cubic
     exact hneg_cubic
   exact no_injective_hom_of_coboundary3_neg s hneg mul hassoc φ hhom hinj
 
+-- === PART 8 ===
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+theorem rank_crossSeed24_clifford4_eq_14 :
+    echelonClifford4.length = 14 := by
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+theorem rank_crossSeed24_deformed4_eq_17 :
+    echelonDeformed4.length = 17 := by
+  decide
+
 end TwistedCliffordN4
+
