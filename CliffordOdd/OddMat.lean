@@ -783,16 +783,25 @@ theorem no_injective_hom_all_24_cubic
         mul (φ u) (φ v))
     (hinj : ∀ u v : SignedBasis, φ u = φ v → u = v) : False := by
   let w : BasisIdx × BasisIdx × BasisIdx := tripleWitness t
+  let F : SignCochain := cubicBasis t.1 t.2.1 t.2.2
   have hw_bool : isNonAssocOnWitness t = true :=
-    all_24_cubic_nonAssoc_on_witness t ht
-  have hne : coboundary3 (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 ≠ 1 := by
+    List.all_eq_true.mp all_24_cubic_nonAssoc_on_witness t ht
+  have hne : coboundary3 F w.1 w.2.1 w.2.2 ≠ 1 := by
     dsimp only [isNonAssocOnWitness] at hw_bool
-    simpa [w, bne_iff_ne] using hw_bool
-  have hneg_cubic : coboundary3 (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 = -1 := by
-    rcases coboundary3_pm_one (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 with h1 | h1
+    simpa [F, w, bne_iff_ne] using hw_bool
+  have hpm : coboundary3 F w.1 w.2.1 w.2.2 = 1 ∨
+      coboundary3 F w.1 w.2.1 w.2.2 = -1 := by
+    unfold coboundary3
+    rcases F.pm_one w.1 w.2.1 with h1 | h1 <;>
+    rcases F.pm_one (xorIdx w.1 w.2.1) w.2.2 with h2 | h2 <;>
+    rcases F.pm_one w.2.1 w.2.2 with h3 | h3 <;>
+    rcases F.pm_one w.1 (xorIdx w.2.1 w.2.2) with h4 | h4 <;>
+    simp [h1, h2, h3, h4]
+  have hneg_cubic : coboundary3 F w.1 w.2.1 w.2.2 = -1 := by
+    rcases hpm with h1 | h1
     · exact False.elim (hne h1)
     · exact h1
-  have hneg : coboundary3 (deformClifford (cubicBasis t.1 t.2.1 t.2.2)) w.1 w.2.1 w.2.2 = -1 := by
+  have hneg : coboundary3 (deformClifford F) w.1 w.2.1 w.2.2 = -1 := by
     rw [coboundary3_deformClifford]
     exact hneg_cubic
   exact no_injective_hom_of_coboundary3_neg s hneg mul hassoc φ hhom hinj
