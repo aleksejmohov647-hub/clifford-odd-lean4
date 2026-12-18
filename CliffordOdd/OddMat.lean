@@ -394,4 +394,184 @@ theorem rank_crossSeed24_differs :
     (echelonClifford4.length != echelonDeformed4.length) = true := by
   decide
 
+-- === PART 4 ===
+/-- Знаковая диагональ на 14-мерном рабочем пространстве `W`. -/
+def workSign (s : BasisGauge) (i : WorkIdx) : Int :=
+  s.sign (embedWork i)
+
+/-- При замене знаков базиса `s` каждый матричный элемент `compressedL F k`
+    умножается на `s(e_k) · s(embedWork j) · s(embedWork i)`. -/
+theorem compressedL_applyGauge_entry (s : BasisGauge) (F : SignCochain)
+    (k : Fin 4) (i j : WorkIdx) :
+    compressedL (applyGauge s F) k i j =
+      compressedL F k i j * (s.sign (genIdx k) * workSign s j * workSign s i) := by
+  unfold compressedL applyGauge gaugeCoboundary workSign
+  dsimp only
+  split
+  · rename_i h
+    simp only [h]
+    ac_rfl
+  · simp
+
+/-- Аналогичный закон диагонального сопряжения для `compressedR F k`. -/
+theorem compressedR_applyGauge_entry (s : BasisGauge) (F : SignCochain)
+    (k : Fin 4) (i j : WorkIdx) :
+    compressedR (applyGauge s F) k i j =
+      compressedR F k i j * (workSign s j * s.sign (genIdx k) * workSign s i) := by
+  unfold compressedR applyGauge gaugeCoboundary workSign
+  dsimp only
+  split
+  · rename_i h
+    simp only [h]
+    ac_rfl
+  · simp
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem cliffordSign4_cocycle_bool :
+    ((List.finRange 16).all fun x =>
+      (List.finRange 16).all fun y =>
+        (List.finRange 16).all fun z =>
+          coboundary3 cliffordSign4 x y z == 1) = true := by
+  decide
+
+private theorem cliffordSign4_cocycle (x y z : BasisIdx) :
+    coboundary3 cliffordSign4 x y z = 1 := by
+  have hx := List.all_eq_true.mp cliffordSign4_cocycle_bool x (List.mem_finRange x)
+  have hy := List.all_eq_true.mp hx y (List.mem_finRange y)
+  have hz := List.all_eq_true.mp hy z (List.mem_finRange z)
+  exact beq_iff_eq.mp hz
+
+/-- Недеформированный знак `cliffordSign4` — 2-коцикл, поэтому 3-кограница
+    деформации `deformClifford D` совпадает с `coboundary3 D`. -/
+theorem coboundary3_deformClifford (D : SignCochain) (x y z : BasisIdx) :
+    coboundary3 (deformClifford D) x y z = coboundary3 D x y z := by
+  have hc := cliffordSign4_cocycle x y z
+  unfold coboundary3 deformClifford
+  dsimp only
+  unfold coboundary3 at hc
+  calc
+    (cliffordSign4.val x y * D.val x y) *
+      (cliffordSign4.val (xorIdx x y) z * D.val (xorIdx x y) z) *
+      (cliffordSign4.val y z * D.val y z) *
+      (cliffordSign4.val x (xorIdx y z) * D.val x (xorIdx y z))
+        = (cliffordSign4.val x y * cliffordSign4.val (xorIdx x y) z *
+           cliffordSign4.val y z * cliffordSign4.val x (xorIdx y z)) *
+          (D.val x y * D.val (xorIdx x y) z * D.val y z * D.val x (xorIdx y z)) := by
+          ac_rfl
+    _ = 1 * (D.val x y * D.val (xorIdx x y) z * D.val y z * D.val x (xorIdx y z)) := by
+          rw [hc]
+    _ = D.val x y * D.val (xorIdx x y) z * D.val y z * D.val x (xorIdx y z) := by
+          rw [Int.one_mul]
+
+/-- Все 24 тройки `(a, b, c)` с `b < c`. -/
+def nonDegenerateCubicTriples : List (Fin 4 × Fin 4 × Fin 4) :=
+  (List.finRange 4).flatMap fun a =>
+    (List.finRange 4).flatMap fun b =>
+      (List.finRange 4).filterMap fun c =>
+        if b.val < c.val then some (a, b, c) else none
+
+/-- Предикат попарной различности всех трёх индексов `(a, b, c)`. -/
+def isDistinctTriple (t : Fin 4 × Fin 4 × Fin 4) : Bool :=
+  t.1 != t.2.1 && t.1 != t.2.2 && t.2.1 != t.2.2
+
+/-- Базисный вектор `2^i` в `Fin 16`. -/
+def unitVec16 : Fin 4 → BasisIdx
+  | ⟨0, _⟩ => ⟨1, by decide⟩
+  | ⟨1, _⟩ => ⟨2, by decide⟩
+  | ⟨2, _⟩ => ⟨4, by decide⟩
+  | ⟨3, _⟩ => ⟨8, by decide⟩
+
+/-- Канонический базисный пробник `(e_i, e_j, e_k)` с `j < k` (ровно 24 без дубликатов). -/
+def tripleWitness (t : Fin 4 × Fin 4 × Fin 4) : BasisIdx × BasisIdx × BasisIdx :=
+  (unitVec16 t.1, unitVec16 t.2.1, unitVec16 t.2.2)
+
+/-- Пробный набор из 24 независимых базисных 3-тензоров `(e_i, e_j, e_k)` (`j < k`). -/
+def probeTriples24 : List (BasisIdx × BasisIdx × BasisIdx) :=
+  nonDegenerateCubicTriples.map tripleWitness
+
+/-- Детектор неассоциативности по каноническому свидетелю `(e_a, e_b, e_c)`. -/
+def isNonAssocOnWitness (t : Fin 4 × Fin 4 × Fin 4) : Bool :=
+  let w := tripleWitness t
+  coboundary3 (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 != 1
+
+/-- След 3-кограницы деформации на 24 независимых пробниках в `F_2` (`true` при `-1`). -/
+def defectSignatureF2 (t : Fin 4 × Fin 4 × Fin 4) : List Bool :=
+  let D := cubicBasis t.1 t.2.1 t.2.2
+  probeTriples24.map fun w =>
+    coboundary3 D w.1 w.2.1 w.2.2 == -1
+
+/-- Побитовый XOR двух векторов дефекта над `F_2`. -/
+def xorVecF2 (u v : List Bool) : List Bool :=
+  List.zipWith xor u v
+
+/-- Упорядоченная вставка строки `(p, r)` по строгому возрастанию ведущего столбца `p`. -/
+private def insertSortedPivot (p : Nat) (r : List Bool) :
+    List (Nat × List Bool) → List (Nat × List Bool)
+  | [] => [(p, r)]
+  | (q, b) :: rest =>
+    if p < q then
+      (p, r) :: (q, b) :: rest
+    else if p == q then
+      (q, b) :: rest
+    else
+      (q, b) :: insertSortedPivot p r rest
+
+/-- Добавление вектора в ступенчатый базис над `F_2` с сохранением порядка `p < q`. -/
+def insertEchelonF2 (basis : List (Nat × List Bool)) (v : List Bool) :
+    List (Nat × List Bool) :=
+  let reduced := basis.foldl (fun cur (p, b) =>
+    match cur[p]? with
+    | some true => xorVecF2 cur b
+    | _ => cur) v
+  match reduced.findIdx? id with
+  | none => basis
+  | some p =>
+    if p < reduced.length then insertSortedPivot p reduced basis else basis
+
+/-- Построение ступенчатого `F_2`-базиса следов 3-кограницы семейства `cubicBasis`. -/
+private def cubicDefectEchelonF2 : List (Nat × List Bool) :=
+  nonDegenerateCubicTriples.foldl
+    (fun basis t => insertEchelonF2 basis (defectSignatureF2 t)) []
+
+/-- Строгая проверка `F_2`-ступенчатой формы: длина `24`, нули строго слева от `p`,
+    ведущий `true` в позиции `p`, строго возрастающие `p < q` и нули под `p`. -/
+def isRowEchelonF2 : List (Nat × List Bool) → Bool
+  | [] => true
+  | (p, b) :: rest =>
+    let leftZero := (b.take p).all (fun x => !x)
+    let pivotOk := match b[p]? with
+      | some true => true
+      | _ => false
+    let belowZero := rest.all fun (q, r) =>
+      (p < q) && (match r[p]? with | some false => true | _ => false)
+    (b.length == 24) && leftZero && pivotOk && belowZero && isRowEchelonF2 rest
+
+theorem nonDegenerateCubicTriples_card :
+    nonDegenerateCubicTriples.length = 24 := by
+  decide
+
+theorem distinctCubicTriples_card :
+    (nonDegenerateCubicTriples.filter isDistinctTriple).length = 12 := by
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+theorem all_24_cubic_nonAssoc_on_witness :
+    (nonDegenerateCubicTriples.all isNonAssocOnWitness) = true := by
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+theorem cubicDefectEchelonF2_valid :
+    isRowEchelonF2 cubicDefectEchelonF2 = true := by
+  decide
+
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+theorem cubicDefectRankF2_eq_24 :
+    cubicDefectEchelonF2.length = 24 := by
+  decide
+
 end TwistedCliffordN4
+
