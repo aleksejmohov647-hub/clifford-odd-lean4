@@ -250,6 +250,7 @@ private theorem xorIdx_assoc (x y z : BasisIdx) :
 private theorem gaugeCoboundary_cocycle (s : BasisGauge) (x y z : BasisIdx) :
     coboundary3 (gaugeCoboundary s) x y z = 1 := by
   unfold coboundary3 gaugeCoboundary
+  dsimp only
   rw [xorIdx_assoc x y z]
   have h1 := gauge_sq_one s x
   have h2 := gauge_sq_one s y
@@ -277,6 +278,7 @@ private theorem gaugeCoboundary_cocycle (s : BasisGauge) (x y z : BasisIdx) :
 theorem coboundary3_applyGauge (s : BasisGauge) (F : SignCochain) (x y z : BasisIdx) :
     coboundary3 (applyGauge s F) x y z = coboundary3 F x y z := by
   unfold coboundary3 applyGauge
+  dsimp only
   have hg := gaugeCoboundary_cocycle s x y z
   unfold coboundary3 at hg
   calc
@@ -302,15 +304,15 @@ theorem isAssociativeTwist_applyGauge_iff (s : BasisGauge) (F : SignCochain) :
   · rw [coboundary3_applyGauge s F x y z]
     exact h x y z
 
-/-- Семейство кубических деформаций `δ_{a,b,c}(x, y) = (-1)^{x_a y_b y_c}`. -/
+/-- Невырожденное семейство кубических деформаций `δ_{a,b,c}(x, y) = (-1)^{x_a y_b y_c}` (`b < c`). -/
 def cubicBasis (a b c : Fin 4) : SignCochain where
   val x y :=
-    if ((x.val >>> a.val) &&& 1) = 1 &&
+    if b.val < c.val &&
+       ((x.val >>> a.val) &&& 1) = 1 &&
        ((y.val >>> b.val) &&& 1) = 1 &&
        ((y.val >>> c.val) &&& 1) = 1 then -1 else 1
-  pm_one x y := by
-    revert x y
-    decide
+  pm_one _ _ := by
+    split <;> simp
 
 /-- Развёртка матрицы `14 × 14` в целочисленный вектор длины `196`. -/
 def flatten14 (A : Mat14) : List Int :=
@@ -337,14 +339,12 @@ def eliminateRow (pivot : Nat) (b v : List Int) : List Int :=
     else primitiveVec (List.zipWith (fun bi vi => bp * vi - vp * bi) b v)
   | _, _ => v
 
-/-- Ступенчатый базис с проверкой ненулевого ведущего элемента и уникальных столбцов. -/
+/-- Добавление строки в ступенчатый базис (строка отбрасывается только при полном занулении). -/
 def insertEchelon (basis : List (Nat × List Int)) (v : List Int) : List (Nat × List Int) :=
   let reduced := basis.foldl (fun cur (p, b) => eliminateRow p b cur) (primitiveVec v)
   match firstPivot reduced with
   | none => basis
-  | some (p, pv) =>
-    if pv == 0 || basis.any (fun (q, _) => q == p) then basis
-    else basis ++ [(p, reduced)]
+  | some (p, _) => basis ++ [(p, reduced)]
 
 /-- Построение ступенчатого базиса для списка матриц `14 × 14`. -/
 def buildEchelon14 (mats : List Mat14) : List (Nat × List Int) :=
@@ -354,10 +354,17 @@ def buildEchelon14 (mats : List Mat14) : List (Nat × List Int) :=
 def exactRank14 (mats : List Mat14) : Nat :=
   (buildEchelon14 mats).length
 
-/-- Проверка попарной различности ведущих столбцов. -/
-def pivotsDistinct : List Nat → Bool
+/-- Строгая проверка ступенчатой формы: длина `196`, ненулевой ведущий элемент,
+    уникальные ведущие столбцы и нули под каждым ведущим элементом. -/
+def isRowEchelonBasis : List (Nat × List Int) → Bool
   | [] => true
-  | p :: ps => !(ps.contains p) && pivotsDistinct ps
+  | (p, b) :: rest =>
+    let pivotOk := match b[p]? with
+      | some bp => bp != 0
+      | none => false
+    let belowZero := rest.all fun (q, r) =>
+      q != p && (match r[p]? with | some rp => rp == 0 | none => false)
+    (b.length == 196) && pivotOk && belowZero && isRowEchelonBasis rest
 
 /-- Слой из 8 сжатых генераторов `L_k, R_k` и 16 перекрёстных коммутаторов `[L_a, R_b]`. -/
 def crossSeed24 (F : SignCochain) : List Mat14 :=
@@ -368,15 +375,16 @@ def crossSeed24 (F : SignCochain) : List Mat14 :=
       matComm (compressedL F a) (compressedR F b)
   ls ++ rs ++ comms
 
+set_option maxRecDepth 200000 in
 theorem echelon_pivots_valid :
-    (pivotsDistinct ((buildEchelon14 (crossSeed24 cliffordSign4)).map Prod.fst) &&
-     pivotsDistinct ((buildEchelon14 (crossSeed24 (deformClifford cubicTwist))).map Prod.fst)) = true := by
+    (isRowEchelonBasis (buildEchelon14 (crossSeed24 cliffordSign4)) &&
+     isRowEchelonBasis (buildEchelon14 (crossSeed24 (deformClifford cubicTwist)))) = true := by
   decide
 
+set_option maxRecDepth 200000 in
 theorem rank_crossSeed24_differs :
     (exactRank14 (crossSeed24 cliffordSign4) !=
      exactRank14 (crossSeed24 (deformClifford cubicTwist))) = true := by
   decide
 
 end TwistedCliffordN4
-
