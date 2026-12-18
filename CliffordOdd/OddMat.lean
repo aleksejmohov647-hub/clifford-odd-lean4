@@ -611,6 +611,70 @@ theorem reassocStep_increases_skew {u v : SkewTerm} (h : ReassocStep u v) :
     simp [skewCount]
     omega
 
+-- === PART 7 ===
+/-- Если для тройки `(x, y, z)` значение 3-кограницы равно `-1`,
+    то `F` не является ассоциативным твистом. -/
+theorem not_isAssociativeTwist_of_coboundary3_neg
+    {F : SignCochain} {x y z : BasisIdx}
+    (hneg : coboundary3 F x y z = -1) : ¬ IsAssociativeTwist F := by
+  intro hassoc
+  have hone : coboundary3 F x y z = 1 := hassoc x y z
+  rw [hneg] at hone
+  cases hone
+
+/-- Если `F` неассоциативна на тройке `(x, y, z)`, то ни один калибровочный образ
+    `applyGauge s F` не вкладывается инъективно в ассоциативную операцию `(α, mul)`. -/
+theorem no_injective_hom_of_coboundary3_neg
+    (s : BasisGauge) {F : SignCochain} {x y z : BasisIdx}
+    (hneg : coboundary3 F x y z = -1)
+    {α : Type u} (mul : α → α → α)
+    (hassoc : ∀ a b c : α, mul (mul a b) c = mul a (mul b c))
+    (φ : SignedBasis → α)
+    (hhom : ∀ u v : SignedBasis,
+      φ (twistedBasisMul (applyGauge s F) u v) = mul (φ u) (φ v))
+    (hinj : ∀ u v : SignedBasis, φ u = φ v → u = v) : False :=
+  no_injective_hom_gauge_invariant s
+    (not_isAssociativeTwist_of_coboundary3_neg hneg) mul hassoc φ hhom hinj
+private theorem coboundary3_pm_one (F : SignCochain) (x y z : BasisIdx) :
+    coboundary3 F x y z = 1 ∨ coboundary3 F x y z = -1 := by
+  unfold coboundary3
+  rcases F.pm_one x y with h1 | h1 <;>
+  rcases F.pm_one (xorIdx x y) z with h2 | h2 <;>
+  rcases F.pm_one y z with h3 | h3 <;>
+  rcases F.pm_one x (xorIdx y z) with h4 | h4 <;>
+  simp [h1, h2, h3, h4]
+
+/-- Все 24 невырожденные кубические деформации `cubicBasis` вместе со всеми
+    своими калибровочными образами не допускают инъективного гомоморфизма
+    ни в какую ассоциативную структуру `(α, mul)`. -/
+theorem no_injective_hom_all_24_cubic
+    (t : Fin 4 × Fin 4 × Fin 4)
+    (ht : t ∈ nonDegenerateCubicTriples)
+    (s : BasisGauge)
+    {α : Type u} (mul : α → α → α)
+    (hassoc : ∀ a b c : α, mul (mul a b) c = mul a (mul b c))
+    (φ : SignedBasis → α)
+    (hhom : ∀ u v : SignedBasis,
+      φ (twistedBasisMul (applyGauge s (deformClifford (cubicBasis t.1 t.2.1 t.2.2))) u v) =
+        mul (φ u) (φ v))
+    (hinj : ∀ u v : SignedBasis, φ u = φ v → u = v) : False := by
+  let w := tripleWitness t
+  have hw_bool : isNonAssocOnWitness t = true :=
+    List.all_eq_true.mp all_24_cubic_nonAssoc_on_witness t ht
+  have hne : coboundary3 (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 ≠ 1 := by
+    unfold isNonAssocOnWitness at hw_bool
+    simpa [w] using hw_bool
+  have hneg_cubic : coboundary3 (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 = -1 := by
+    rcases coboundary3_pm_one (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 with h1 | hm1
+    · exact False.elim (hne h1)
+    · exact hm1
+  have hneg :
+      coboundary3 (deformClifford (cubicBasis t.1 t.2.1 t.2.2)) w.1 w.2.1 w.2.2 = -1 := by
+    rw [coboundary3_deformClifford]
+    exact hneg_cubic
+  exact no_injective_hom_of_coboundary3_neg s hneg mul hassoc φ hhom hinj
+
 end TwistedCliffordN4
+
 
 
