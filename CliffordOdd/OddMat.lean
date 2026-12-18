@@ -375,16 +375,23 @@ def crossSeed24 (F : SignCochain) : List Mat14 :=
       matComm (compressedL F a) (compressedR F b)
   ls ++ rs ++ comms
 
+private def echelonClifford4 : List (Nat × List Int) :=
+  buildEchelon14 (crossSeed24 cliffordSign4)
+
+private def echelonDeformed4 : List (Nat × List Int) :=
+  buildEchelon14 (crossSeed24 (deformClifford cubicTwist))
+
 set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
 theorem echelon_pivots_valid :
-    (isRowEchelonBasis (buildEchelon14 (crossSeed24 cliffordSign4)) &&
-     isRowEchelonBasis (buildEchelon14 (crossSeed24 (deformClifford cubicTwist)))) = true := by
+    (isRowEchelonBasis echelonClifford4 &&
+     isRowEchelonBasis echelonDeformed4) = true := by
   decide
 
 set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
 theorem rank_crossSeed24_differs :
-    (exactRank14 (crossSeed24 cliffordSign4) !=
-     exactRank14 (crossSeed24 (deformClifford cubicTwist))) = true := by
+    (echelonClifford4.length != echelonDeformed4.length) = true := by
   decide
 
 end TwistedCliffordN4
