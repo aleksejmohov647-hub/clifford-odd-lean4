@@ -610,6 +610,122 @@ theorem reassocStep_increases_skew {u v : SkewTerm} (h : ReassocStep u v) :
   | shift a b c =>
     simp [skewCount]
     omega
+-- === PART 6 ===
+universe u
+
+/-- Точная двухэлементная группа знаков `{+1, -1}` без лишних элементов из `Int`. -/
+inductive UnitSign where
+  | pos : UnitSign
+  | neg : UnitSign
+  deriving DecidableEq, Repr
+
+/-- Перевод `UnitSign` в `Int` (`pos ↦ 1`, `neg ↦ -1`). -/
+def UnitSign.toInt : UnitSign → Int
+  | .pos => 1
+  | .neg => -1
+
+/-- Перевод значения `Int` в `UnitSign` (`1 ↦ pos`, иначе `neg`). -/
+def UnitSign.ofInt (z : Int) : UnitSign :=
+  if z = 1 then .pos else .neg
+
+/-- Конечная 32-элементная оболочка знаковых базисных элементов `{±1} × Z_2^4`. -/
+abbrev SignedBasis := UnitSign × BasisIdx
+
+/-- Деформированное произведение на `{±1} × Z_2^4`, индуцированное 2-коцепью `F`. -/
+def twistedBasisMul (F : SignCochain) (u v : SignedBasis) : SignedBasis :=
+  (UnitSign.ofInt (u.1.toInt * v.1.toInt * F.val u.2 v.2), xorIdx u.2 v.2)
+
+private theorem unitSign_ofInt_toInt {z : Int} (hz : z = 1 ∨ z = -1) :
+    (UnitSign.ofInt z).toInt = z := by
+  rcases hz with rfl | rfl <;> rfl
+
+/-- Общий No-Go: если 2-коцепь `F` не удовлетворяет условию 2-коцикла (`¬ IsAssociativeTwist F`),
+    не существует инъективного мультипликативного гомоморфизма из конечной 32-элементной
+    магмы `(SignedBasis, twistedBasisMul F)` ни в какую ассоциативную структуру `(α, mul)`. -/
+theorem no_injective_hom_into_associative_of_not_assoc
+    {F : SignCochain} (hnot : ¬ IsAssociativeTwist F)
+    {α : Type u} (mul : α → α → α)
+    (hassoc : ∀ x y z : α, mul (mul x y) z = mul x (mul y z))
+    (φ : SignedBasis → α)
+    (hhom : ∀ u v : SignedBasis, φ (twistedBasisMul F u v) = mul (φ u) (φ v))
+    (hinj : ∀ u v : SignedBasis, φ u = φ v → u = v) : False := by
+  apply hnot
+  intro x y z
+  let ux : SignedBasis := (.pos, x)
+  let uy : SignedBasis := (.pos, y)
+  let uz : SignedBasis := (.pos, z)
+  have hmul :
+      mul (mul (φ ux) (φ uy)) (φ uz) = mul (φ ux) (mul (φ uy) (φ uz)) :=
+    hassoc (φ ux) (φ uy) (φ uz)
+  rw [← hhom ux uy, ← hhom (twistedBasisMul F ux uy) uz,
+      ← hhom uy uz, ← hhom ux (twistedBasisMul F uy uz)] at hmul
+  have heq :
+      twistedBasisMul F (twistedBasisMul F ux uy) uz =
+      twistedBasisMul F ux (twistedBasisMul F uy uz) :=
+    hinj _ _ hmul
+  have hsgn :
+      (twistedBasisMul F (twistedBasisMul F ux uy) uz).1.toInt =
+      (twistedBasisMul F ux (twistedBasisMul F uy uz)).1.toInt :=
+    congrArg (fun p => p.1.toInt) heq
+  have hL :
+      (twistedBasisMul F (twistedBasisMul F ux uy) uz).1.toInt =
+        F.val x y * F.val (xorIdx x y) z := by
+    unfold twistedBasisMul
+    dsimp only [ux, uy, uz, UnitSign.toInt]
+    have hxy : (UnitSign.ofInt (1 * 1 * F.val x y)).toInt = F.val x y :=
+      unitSign_ofInt_toInt (by simpa using F.pm_one x y)
+    rw [hxy]
+    have hprod : F.val x y * 1 * F.val (xorIdx x y) z = 1 ∨
+        F.val x y * 1 * F.val (xorIdx x y) z = -1 := by
+      rcases F.pm_one x y with h1 | h1 <;>
+      rcases F.pm_one (xorIdx x y) z with h2 | h2 <;>
+      simp [h1, h2]
+    rw [unitSign_ofInt_toInt hprod]
+    simp
+  have hR :
+      (twistedBasisMul F ux (twistedBasisMul F uy uz)).1.toInt =
+        F.val y z * F.val x (xorIdx y z) := by
+    unfold twistedBasisMul
+    dsimp only [ux, uy, uz, UnitSign.toInt]
+    have hyz : (UnitSign.ofInt (1 * 1 * F.val y z)).toInt = F.val y z :=
+      unitSign_ofInt_toInt (by simpa using F.pm_one y z)
+    rw [hyz]
+    have hprod : 1 * F.val y z * F.val x (xorIdx y z) = 1 ∨
+        1 * F.val y z * F.val x (xorIdx y z) = -1 := by
+      rcases F.pm_one y z with h1 | h1 <;>
+      rcases F.pm_one x (xorIdx y z) with h2 | h2 <;>
+      simp [h1, h2]
+    rw [unitSign_ofInt_toInt hprod]
+    simp [Int.mul_comm]
+  rw [hL, hR] at hsgn
+  unfold coboundary3
+  have hsq :
+      (F.val y z * F.val x (xorIdx y z)) * (F.val y z * F.val x (xorIdx y z)) = 1 := by
+    rcases F.pm_one y z with h1 | h1 <;>
+    rcases F.pm_one x (xorIdx y z) with h2 | h2 <;>
+    simp [h1, h2]
+  calc
+    F.val x y * F.val (xorIdx x y) z * F.val y z * F.val x (xorIdx y z)
+        = (F.val x y * F.val (xorIdx x y) z) * (F.val y z * F.val x (xorIdx y z)) := by
+          ac_rfl
+    _ = (F.val y z * F.val x (xorIdx y z)) * (F.val y z * F.val x (xorIdx y z)) := by
+          rw [hsgn]
+    _ = 1 := hsq
+
+/-- Калибровочная устойчивость No-Go: барьер не устраняется никакой знаковой заменой
+    базиса `applyGauge s`. -/
+theorem no_injective_hom_gauge_invariant
+    (s : BasisGauge) {F : SignCochain} (hnot : ¬ IsAssociativeTwist F)
+    {α : Type u} (mul : α → α → α)
+    (hassoc : ∀ x y z : α, mul (mul x y) z = mul x (mul y z))
+    (φ : SignedBasis → α)
+    (hhom : ∀ u v : SignedBasis,
+      φ (twistedBasisMul (applyGauge s F) u v) = mul (φ u) (φ v))
+    (hinj : ∀ u v : SignedBasis, φ u = φ v → u = v) : False := by
+  have hnot' : ¬ IsAssociativeTwist (applyGauge s F) := by
+    intro h
+    exact hnot ((isAssociativeTwist_applyGauge_iff s F).mp h)
+  exact no_injective_hom_into_associative_of_not_assoc hnot' mul hassoc φ hhom hinj
 
 -- === PART 7 ===
 /-- Если для тройки `(x, y, z)` значение 3-кограницы равно `-1`,
