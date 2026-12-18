@@ -419,7 +419,7 @@ theorem compressedR_applyGauge_entry (s : BasisGauge) (F : SignCochain)
       compressedR F k i j * (workSign s j * s.sign (genIdx k) * workSign s i) := by
   unfold compressedR applyGauge gaugeCoboundary workSign
   dsimp only
-    split
+  split
   · rename_i h
     simp only [h]
   · simp
