@@ -672,34 +672,36 @@ theorem no_injective_hom_into_associative_of_not_assoc
       (twistedBasisMul F (twistedBasisMul F ux uy) uz).1.toInt =
         F.val x y * F.val (xorIdx x y) z := by
     unfold twistedBasisMul
-    dsimp only [ux, uy, uz, UnitSign.toInt]
+    dsimp only [ux, uy, uz]
+    change (UnitSign.ofInt ((UnitSign.ofInt (1 * 1 * F.val x y)).toInt * 1 * F.val (xorIdx x y) z)).toInt =
+      F.val x y * F.val (xorIdx x y) z
     have hxy : (UnitSign.ofInt (1 * 1 * F.val x y)).toInt = F.val x y := by
       rw [Int.one_mul, Int.one_mul]
       exact unitSign_ofInt_toInt (F.pm_one x y)
-    rw [hxy]
-    have hprod : F.val x y * 1 * F.val (xorIdx x y) z = 1 ∨
-        F.val x y * 1 * F.val (xorIdx x y) z = -1 := by
+    rw [hxy, Int.mul_one]
+    have hprod : F.val x y * F.val (xorIdx x y) z = 1 ∨
+        F.val x y * F.val (xorIdx x y) z = -1 := by
       rcases F.pm_one x y with h1 | h1 <;>
       rcases F.pm_one (xorIdx x y) z with h2 | h2 <;>
       simp [h1, h2]
-    rw [unitSign_ofInt_toInt hprod]
-    simp
+    exact unitSign_ofInt_toInt hprod
   have hR :
       (twistedBasisMul F ux (twistedBasisMul F uy uz)).1.toInt =
         F.val y z * F.val x (xorIdx y z) := by
     unfold twistedBasisMul
-    dsimp only [ux, uy, uz, UnitSign.toInt]
+    dsimp only [ux, uy, uz]
+    change (UnitSign.ofInt (1 * (UnitSign.ofInt (1 * 1 * F.val y z)).toInt * F.val x (xorIdx y z))).toInt =
+      F.val y z * F.val x (xorIdx y z)
     have hyz : (UnitSign.ofInt (1 * 1 * F.val y z)).toInt = F.val y z := by
       rw [Int.one_mul, Int.one_mul]
       exact unitSign_ofInt_toInt (F.pm_one y z)
-    rw [hyz]
-    have hprod : 1 * F.val y z * F.val x (xorIdx y z) = 1 ∨
-        1 * F.val y z * F.val x (xorIdx y z) = -1 := by
+    rw [hyz, Int.one_mul]
+    have hprod : F.val y z * F.val x (xorIdx y z) = 1 ∨
+        F.val y z * F.val x (xorIdx y z) = -1 := by
       rcases F.pm_one y z with h1 | h1 <;>
       rcases F.pm_one x (xorIdx y z) with h2 | h2 <;>
       simp [h1, h2]
-    rw [unitSign_ofInt_toInt hprod]
-    simp [Int.mul_comm]
+    exact unitSign_ofInt_toInt hprod
   rw [hL, hR] at hsgn
   unfold coboundary3
   have hsq :
@@ -709,8 +711,8 @@ theorem no_injective_hom_into_associative_of_not_assoc
     simp [h1, h2]
   calc
     F.val x y * F.val (xorIdx x y) z * F.val y z * F.val x (xorIdx y z)
-        = (F.val x y * F.val (xorIdx x y) z) * (F.val y z * F.val x (xorIdx y z)) := by
-          ac_rfl
+        = (F.val x y * F.val (xorIdx x y) z) * (F.val y z * F.val x (xorIdx y z)) :=
+          Int.mul_assoc _ _ _
     _ = (F.val y z * F.val x (xorIdx y z)) * (F.val y z * F.val x (xorIdx y z)) := by
           rw [hsgn]
     _ = 1 := hsq
@@ -784,7 +786,8 @@ theorem no_injective_hom_all_24_cubic
   have hw_bool : isNonAssocOnWitness t = true :=
     all_24_cubic_nonAssoc_on_witness t ht
   have hne : coboundary3 (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 ≠ 1 := by
-    simpa [isNonAssocOnWitness, w] using hw_bool
+    dsimp only [isNonAssocOnWitness] at hw_bool
+    simpa [w, bne_iff_ne] using hw_bool
   have hneg_cubic : coboundary3 (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 = -1 := by
     rcases coboundary3_pm_one (cubicBasis t.1 t.2.1 t.2.2) w.1 w.2.1 w.2.2 with h1 | h1
     · exact False.elim (hne h1)
