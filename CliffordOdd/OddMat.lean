@@ -410,7 +410,6 @@ theorem compressedL_applyGauge_entry (s : BasisGauge) (F : SignCochain)
   split
   · rename_i h
     simp only [h]
-    ac_rfl
   · simp
 
 /-- Аналогичный закон диагонального сопряжения для `compressedR F k`. -/
@@ -420,11 +419,11 @@ theorem compressedR_applyGauge_entry (s : BasisGauge) (F : SignCochain)
       compressedR F k i j * (workSign s j * s.sign (genIdx k) * workSign s i) := by
   unfold compressedR applyGauge gaugeCoboundary workSign
   dsimp only
-  split
+    split
   · rename_i h
     simp only [h]
-    ac_rfl
   · simp
+
 
 set_option maxRecDepth 200000 in
 set_option maxHeartbeats 2000000 in
