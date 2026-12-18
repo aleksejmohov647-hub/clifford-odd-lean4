@@ -234,4 +234,149 @@ def applyGauge (s : BasisGauge) (F : SignCochain) : SignCochain where
     rcases (gaugeCoboundary s).pm_one x y with h2 | h2 <;>
     simp [h1, h2]
 
+-- === PART 3 ===
+/-- Квадрат знака `s(x) ∈ {±1}` равен `1`. -/
+private theorem gauge_sq_one (s : BasisGauge) (x : BasisIdx) :
+    s.sign x * s.sign x = 1 := by
+  rcases s.pm_one x with h | h <;> simp [h]
+
+/-- Ассоциативность `xorIdx` на `Fin 16`. -/
+private theorem xorIdx_assoc (x y z : BasisIdx) :
+    xorIdx (xorIdx x y) z = xorIdx x (xorIdx y z) := by
+  revert x y z
+  decide
+
+/-- Алгебраическое сокращение восьми знаков в 3-когранице `∂(∂s) = 1`. -/
+private theorem gaugeCoboundary_cocycle (s : BasisGauge) (x y z : BasisIdx) :
+    coboundary3 (gaugeCoboundary s) x y z = 1 := by
+  unfold coboundary3 gaugeCoboundary
+  rw [xorIdx_assoc x y z]
+  have h1 := gauge_sq_one s x
+  have h2 := gauge_sq_one s y
+  have h3 := gauge_sq_one s z
+  have h4 := gauge_sq_one s (xorIdx x y)
+  have h5 := gauge_sq_one s (xorIdx y z)
+  have h6 := gauge_sq_one s (xorIdx x (xorIdx y z))
+  calc
+    (s.sign x * s.sign y * s.sign (xorIdx x y)) *
+      (s.sign (xorIdx x y) * s.sign z * s.sign (xorIdx x (xorIdx y z))) *
+      (s.sign y * s.sign z * s.sign (xorIdx y z)) *
+      (s.sign x * s.sign (xorIdx y z) * s.sign (xorIdx x (xorIdx y z)))
+        = (s.sign x * s.sign x) *
+          (s.sign y * s.sign y) *
+          (s.sign z * s.sign z) *
+          (s.sign (xorIdx x y) * s.sign (xorIdx x y)) *
+          (s.sign (xorIdx y z) * s.sign (xorIdx y z)) *
+          (s.sign (xorIdx x (xorIdx y z)) * s.sign (xorIdx x (xorIdx y z))) := by
+          ac_rfl
+    _ = 1 * 1 * 1 * 1 * 1 * 1 := by
+          rw [h1, h2, h3, h4, h5, h6]
+    _ = 1 := rfl
+
+/-- Калибровочная инвариантность 3-кограницы ассоциатора `coboundary3`. -/
+theorem coboundary3_applyGauge (s : BasisGauge) (F : SignCochain) (x y z : BasisIdx) :
+    coboundary3 (applyGauge s F) x y z = coboundary3 F x y z := by
+  unfold coboundary3 applyGauge
+  have hg := gaugeCoboundary_cocycle s x y z
+  unfold coboundary3 at hg
+  calc
+    (F.val x y * (gaugeCoboundary s).val x y) *
+      (F.val (xorIdx x y) z * (gaugeCoboundary s).val (xorIdx x y) z) *
+      (F.val y z * (gaugeCoboundary s).val y z) *
+      (F.val x (xorIdx y z) * (gaugeCoboundary s).val x (xorIdx y z))
+        = (F.val x y * F.val (xorIdx x y) z * F.val y z * F.val x (xorIdx y z)) *
+          ((gaugeCoboundary s).val x y * (gaugeCoboundary s).val (xorIdx x y) z *
+           (gaugeCoboundary s).val y z * (gaugeCoboundary s).val x (xorIdx y z)) := by
+          ac_rfl
+    _ = (F.val x y * F.val (xorIdx x y) z * F.val y z * F.val x (xorIdx y z)) * 1 := by
+          rw [hg]
+    _ = F.val x y * F.val (xorIdx x y) z * F.val y z * F.val x (xorIdx y z) := by
+          rw [Int.mul_one]
+
+/-- Инвариантность ассоциативности твиста относительно `BasisGauge`. -/
+theorem isAssociativeTwist_applyGauge_iff (s : BasisGauge) (F : SignCochain) :
+    IsAssociativeTwist (applyGauge s F) ↔ IsAssociativeTwist F := by
+  constructor <;> intro h x y z
+  · rw [← coboundary3_applyGauge s F x y z]
+    exact h x y z
+  · rw [coboundary3_applyGauge s F x y z]
+    exact h x y z
+
+/-- Семейство кубических деформаций `δ_{a,b,c}(x, y) = (-1)^{x_a y_b y_c}`. -/
+def cubicBasis (a b c : Fin 4) : SignCochain where
+  val x y :=
+    if ((x.val >>> a.val) &&& 1) = 1 &&
+       ((y.val >>> b.val) &&& 1) = 1 &&
+       ((y.val >>> c.val) &&& 1) = 1 then -1 else 1
+  pm_one x y := by
+    revert x y
+    decide
+
+/-- Развёртка матрицы `14 × 14` в целочисленный вектор длины `196`. -/
+def flatten14 (A : Mat14) : List Int :=
+  (List.finRange 14).flatMap fun i =>
+    (List.finRange 14).map fun j => A i j
+
+/-- Примитивизация целочисленного вектора делением на общий НОД. -/
+def primitiveVec (v : List Int) : List Int :=
+  let g : Nat := v.foldl (fun acc x => Nat.gcd acc x.natAbs) 0
+  if g ≤ 1 then v else v.map (fun x => x / Int.ofNat g)
+
+/-- Первый ненулевой индекс и значение в векторе. -/
+def firstPivot : List Int → Option (Nat × Int)
+  | [] => none
+  | x :: xs =>
+    if x != 0 then some (0, x)
+    else (firstPivot xs).map fun (idx, val) => (idx + 1, val)
+
+/-- Исключение ведущего столбца `pivot` из строки `v` с помощью базисной строки `b`. -/
+def eliminateRow (pivot : Nat) (b v : List Int) : List Int :=
+  match b[pivot]?, v[pivot]? with
+  | some bp, some vp =>
+    if bp == 0 || vp == 0 then v
+    else primitiveVec (List.zipWith (fun bi vi => bp * vi - vp * bi) b v)
+  | _, _ => v
+
+/-- Ступенчатый базис с проверкой ненулевого ведущего элемента и уникальных столбцов. -/
+def insertEchelon (basis : List (Nat × List Int)) (v : List Int) : List (Nat × List Int) :=
+  let reduced := basis.foldl (fun cur (p, b) => eliminateRow p b cur) (primitiveVec v)
+  match firstPivot reduced with
+  | none => basis
+  | some (p, pv) =>
+    if pv == 0 || basis.any (fun (q, _) => q == p) then basis
+    else basis ++ [(p, reduced)]
+
+/-- Построение ступенчатого базиса для списка матриц `14 × 14`. -/
+def buildEchelon14 (mats : List Mat14) : List (Nat × List Int) :=
+  mats.foldl (fun basis M => insertEchelon basis (flatten14 M)) []
+
+/-- Точный ранг списка матриц `14 × 14` над `Q`. -/
+def exactRank14 (mats : List Mat14) : Nat :=
+  (buildEchelon14 mats).length
+
+/-- Проверка попарной различности ведущих столбцов. -/
+def pivotsDistinct : List Nat → Bool
+  | [] => true
+  | p :: ps => !(ps.contains p) && pivotsDistinct ps
+
+/-- Слой из 8 сжатых генераторов `L_k, R_k` и 16 перекрёстных коммутаторов `[L_a, R_b]`. -/
+def crossSeed24 (F : SignCochain) : List Mat14 :=
+  let ls := (List.finRange 4).map (compressedL F)
+  let rs := (List.finRange 4).map (compressedR F)
+  let comms := (List.finRange 4).flatMap fun a =>
+    (List.finRange 4).map fun b =>
+      matComm (compressedL F a) (compressedR F b)
+  ls ++ rs ++ comms
+
+theorem echelon_pivots_valid :
+    (pivotsDistinct ((buildEchelon14 (crossSeed24 cliffordSign4)).map Prod.fst) &&
+     pivotsDistinct ((buildEchelon14 (crossSeed24 (deformClifford cubicTwist))).map Prod.fst)) = true := by
+  decide
+
+theorem rank_crossSeed24_differs :
+    (exactRank14 (crossSeed24 cliffordSign4) !=
+     exactRank14 (crossSeed24 (deformClifford cubicTwist))) = true := by
+  decide
+
 end TwistedCliffordN4
+
