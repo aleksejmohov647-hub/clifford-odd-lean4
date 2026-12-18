@@ -52,9 +52,9 @@ def cliffordParity (x y : Nat) : Nat :=
 def cliffordSign4 : SignCochain where
   val x y := if cliffordParity x.val y.val % 2 = 0 then 1 else -1
   pm_one x y := by
-    cases h : cliffordParity x.val y.val % 2 == 0
-    · right; simp_all
-    · left; simp_all
+    by_cases h : cliffordParity x.val y.val % 2 = 0
+    · left; simp [h]
+    · right; simp [h]
 
 /-- Твист с произвольной деформацией `δ : Z_2^4 × Z_2^4 → {±1}` поверх `Cl(4, 0)`. -/
 def deformClifford (δ : SignCochain) : SignCochain where
@@ -63,6 +63,14 @@ def deformClifford (δ : SignCochain) : SignCochain where
     rcases cliffordSign4.pm_one x y with h1 | h1 <;>
     rcases δ.pm_one x y with h2 | h2 <;>
     simp [h1, h2]
+
+/-- Некоциклическая деформация `δ`: `-1` при `(x &&& 1) = 1` и `(y &&& 6) = 6`, иначе `1`. -/
+def cubicTwist : SignCochain where
+  val x y := if (x.val &&& 1) = 1 && (y.val &&& 6) = 6 then -1 else 1
+  pm_one x y := by
+    by_cases h : ((x.val &&& 1) = 1 && (y.val &&& 6) = 6) = true
+    · right; simp [h]
+    · left; simp [h]
 
 /-- Сжатый оператор левого умножения `P_W L_{e_k}^{(F)} P_W`. -/
 def compressedL (F : SignCochain) (k : Fin 4) : Mat14 :=
@@ -92,11 +100,24 @@ def matMul (A B : Mat14) : Mat14 :=
 def matComm (A B : Mat14) : Mat14 :=
   fun i j => matMul A B i j - matMul B A i j
 
-/-- Проверка кососимметричности матрицы `14 × 14`. -/
+/-- Симметричность и кососимметричность матрицы `14 × 14`. -/
+def IsSym14 (A : Mat14) : Prop :=
+  ∀ i j : WorkIdx, A j i = A i j
+
 def IsSkew14 (A : Mat14) : Prop :=
   ∀ i j : WorkIdx, A j i = -A i j
 
-/-- Проверка ассоциативности `cliffordSign4` булевой функцией на всех `16^3 = 4096` тройках. -/
+def checkSymBool (A : Mat14) : Bool :=
+  (List.finRange 14).all fun i =>
+    (List.finRange 14).all fun j =>
+      A j i == A i j
+
+def checkSkewBool (A : Mat14) : Bool :=
+  (List.finRange 14).all fun i =>
+    (List.finRange 14).all fun j =>
+      A j i == -A i j
+
+/-- Проверка ассоциативности `F` булевой функцией на всех `16^3 = 4096` тройках. -/
 def checkAssocBool (F : SignCochain) : Bool :=
   (List.finRange 16).all fun x =>
     (List.finRange 16).all fun y =>
@@ -104,6 +125,31 @@ def checkAssocBool (F : SignCochain) : Bool :=
         coboundary3 F x y z == 1
 
 theorem cliffordSign4_assoc_bool : checkAssocBool cliffordSign4 = true := by
+  decide
+
+/-- Явный свидетель нарушения ассоциативности для `cubicTwist`: `(x, y, z) = (1, 2, 4)`. -/
+theorem coboundary3_deformed_witness :
+    coboundary3 (deformClifford cubicTwist) ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨4, by decide⟩ = -1 := by
+  decide
+
+theorem deformed_not_assoc_bool : checkAssocBool (deformClifford cubicTwist) = false := by
+  decide
+
+/-- Все сжатые генераторы `L_{e_k}` и `R_{e_k}` симметричны (поэтому `i L_{e_k}`, `i R_{e_k}` косоэрмитовы). -/
+theorem deformed_L_sym_all :
+    (List.finRange 4).all (fun k => checkSymBool (compressedL (deformClifford cubicTwist) k)) = true := by
+  decide
+
+theorem deformed_R_sym_all :
+    (List.finRange 4).all (fun k => checkSymBool (compressedR (deformClifford cubicTwist) k)) = true := by
+  decide
+
+/-- Коммутатор `[L_{e_0}, R_{e_1}]` после некоциклического твиста строго кососимметричен. -/
+theorem deformed_comm_skew_01 :
+    checkSkewBool
+      (matComm
+        (compressedL (deformClifford cubicTwist) ⟨0, by decide⟩)
+        (compressedR (deformClifford cubicTwist) ⟨1, by decide⟩)) = true := by
   decide
 
 /-- Тривиальная деформация `δ ≡ 1`. -/
@@ -190,4 +236,3 @@ def applyGauge (s : BasisGauge) (F : SignCochain) : SignCochain where
     simp [h1, h2]
 
 end TwistedCliffordN4
-
