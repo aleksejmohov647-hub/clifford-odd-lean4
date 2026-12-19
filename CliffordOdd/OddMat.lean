@@ -1178,6 +1178,27 @@ theorem no_injective_hom_of_reassocDefectTree_neg
     exact hdef
   exact no_injective_hom_of_coboundary3_neg s hneg mul hassoc φ hhom hinj
 
+def InRatSpan (basis : List (Nat × List Int)) (v : List Int) : Prop :=
+  ∃ (s : Int) (coeffs : List Int),
+    s ≠ 0 ∧
+    coeffs.length = basis.length ∧
+    ∀ col : Nat, s * vecAt v col = linCombAt coeffs basis col
+
+private theorem linCombAt_zero_coeffs :
+    ∀ (basis : List (Nat × List Int)) (col : Nat),
+      linCombAt (List.replicate basis.length (0 : Int)) basis col = 0
+  | [], _ => rfl
+  | _ :: rest, col => by
+    simp only [List.length_cons, List.replicate_succ, linCombAt, Int.zero_mul, Int.zero_add]
+    exact linCombAt_zero_coeffs rest col
+
+theorem zero_inRatSpan (basis : List (Nat × List Int)) (v : List Int)
+    (hv : ∀ col : Nat, vecAt v col = 0) :
+    InRatSpan basis v := by
+  refine ⟨1, List.replicate basis.length 0, by decide, by simp, ?_⟩
+  intro col
+  rw [hv col, Int.mul_zero, linCombAt_zero_coeffs]
+
 private theorem linCombAt_append_zeros :
     ∀ (coeffs : List Int) (basis extra : List (Nat × List Int)) (col : Nat),
       coeffs.length = basis.length →
@@ -1226,4 +1247,3 @@ theorem mem_inRatSpan :
       exact hcomb col
 
 end TwistedCliffordN4
-
