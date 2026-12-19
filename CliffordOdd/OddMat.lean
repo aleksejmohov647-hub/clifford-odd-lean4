@@ -1866,5 +1866,44 @@ theorem buildEchelon14_span_iff (mats : List Mat14) (w : List Int) :
     rcases List.mem_map.mp hentry with ⟨M, hM, rfl⟩
     exact mem_buildEchelon14_inRatSpan mats hM
 
-end TwistedCliffordN4
+/-- В любом `IsRatBasis14` нет нулевых строк: иначе единичный коэффициент на нулевой строке
+    давал бы нетривиальную линейную зависимость. -/
+theorem isRatBasis14_no_zero_row {mats : List Mat14} {basis : List (Nat × List Int)}
+    (hb : IsRatBasis14 mats basis) {entry : Nat × List Int} (hmem : entry ∈ basis) :
+    ∃ col : Nat, vecAt entry.2 col ≠ 0 := by
+  by_cases hex : ∃ col : Nat, vecAt entry.2 col ≠ 0
+  · exact hex
+  · exfalso
+    have hzero_row : ∀ col : Nat, vecAt entry.2 col = 0 := by
+      intro col
+      by_cases hc : vecAt entry.2 col = 0
+      · exact hc
+      · exact False.elim (hex ⟨col, hc⟩)
+    have hbuild :
+        ∀ (xs : List (Nat × List Int)) (e : Nat × List Int),
+          e ∈ xs →
+          (∀ col : Nat, vecAt e.2 col = 0) →
+          ∃ cs : List Int,
+            cs.length = xs.length ∧
+            (∀ col : Nat, linCombAt cs xs col = 0) ∧
+            (1 : Int) ∈ cs := by
+      intro xs e he hze
+      rcases e with ⟨_p, b⟩
+      induction xs with
+      | nil => cases he
+      | cons head tail ih =>
+        rcases List.mem_cons.mp he with rfl | htail
+        · refine ⟨1 :: List.replicate tail.length 0, by simp, ?_, List.mem_cons_self ..⟩
+          intro col
+          simp only [linCombAt, hze col, Int.mul_zero, linCombAt_zero_coeffs, Int.add_zero]
+        · rcases ih htail with ⟨cs, hlen, hlc, h1⟩
+          refine ⟨0 :: cs, by simp [hlen], ?_, List.mem_cons_of_mem 0 h1⟩
+          intro col
+          rcases head with ⟨_q, _r⟩
+          simp only [linCombAt, Int.zero_mul, Int.zero_add]
+          exact hlc col
+    rcases hbuild basis entry hmem hzero_row with ⟨cs, hlen, hlc, h1⟩
+    have h10 : (1 : Int) = 0 := hb.2.2 cs hlen hlc 1 h1
+    cases h10
+
 
