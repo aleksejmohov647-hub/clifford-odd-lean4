@@ -1091,5 +1091,59 @@ theorem paren_reassoc_ratio_eq_coboundary3 (F : SignCochain) (x y z : BasisIdx) 
   simp only [ParenIdx.evalSign, ParenIdx.evalIdx, coboundary3, Int.one_mul, Int.mul_one]
   ac_rfl
 
+private theorem evalSign_pm_one (F : SignCochain) (t : ParenIdx) :
+    t.evalSign F = 1 ∨ t.evalSign F = -1 := by
+  induction t with
+  | leaf _ =>
+    exact Or.inl rfl
+  | node l r ihl ihr =>
+    simp only [ParenIdx.evalSign]
+    rcases ihl with hl | hl <;>
+    rcases ihr with hr | hr <;>
+    rcases F.pm_one l.evalIdx r.evalIdx with hf | hf <;>
+    simp [hl, hr, hf]
+
+private theorem evalSign_sq_one (F : SignCochain) (t : ParenIdx) :
+    t.evalSign F * t.evalSign F = 1 := by
+  rcases evalSign_pm_one F t with h | h <;> simp [h]
+
+def reassocDefectTree (F : SignCochain) (A B C : ParenIdx) : Int :=
+  (ParenIdx.node (.node A B) C).evalSign F *
+    (ParenIdx.node A (.node B C)).evalSign F
+
+theorem reassocDefectTree_eq_coboundary3 (F : SignCochain) (A B C : ParenIdx) :
+    reassocDefectTree F A B C = coboundary3 F A.evalIdx B.evalIdx C.evalIdx := by
+  unfold reassocDefectTree
+  simp only [ParenIdx.evalSign, ParenIdx.evalIdx, coboundary3]
+  have hgroup :
+      (A.evalSign F * B.evalSign F * F.val A.evalIdx B.evalIdx *
+          C.evalSign F * F.val (xorIdx A.evalIdx B.evalIdx) C.evalIdx) *
+        (A.evalSign F * (B.evalSign F * C.evalSign F * F.val B.evalIdx C.evalIdx) *
+          F.val A.evalIdx (xorIdx B.evalIdx C.evalIdx)) =
+      (A.evalSign F * A.evalSign F) *
+        (B.evalSign F * B.evalSign F) *
+        (C.evalSign F * C.evalSign F) *
+        (F.val A.evalIdx B.evalIdx *
+          F.val (xorIdx A.evalIdx B.evalIdx) C.evalIdx *
+          F.val B.evalIdx C.evalIdx *
+          F.val A.evalIdx (xorIdx B.evalIdx C.evalIdx)) := by
+    ac_rfl
+  rw [hgroup, evalSign_sq_one F A, evalSign_sq_one F B, evalSign_sq_one F C]
+  simp only [Int.one_mul]
+
+theorem exists_neg_reassocDefect_of_not_assoc
+    {F : SignCochain} (hnot : ¬ IsAssociativeTwist F) :
+    ∃ x y z : BasisIdx, reassocDefect F x y z = -1 := by
+  rcases exists_nontrivial_reassocDefect_of_not_assoc hnot with ⟨x, y, z, hne⟩
+  refine ⟨x, y, z, ?_⟩
+  rw [reassocDefect_eq_coboundary3] at hne ⊢
+  unfold coboundary3 at hne ⊢
+  rcases F.pm_one x y with h1 | h1 <;>
+  rcases F.pm_one (xorIdx x y) z with h2 | h2 <;>
+  rcases F.pm_one y z with h3 | h3 <;>
+  rcases F.pm_one x (xorIdx y z) with h4 | h4 <;>
+  simp_all
+
 end TwistedCliffordN4
+
 
