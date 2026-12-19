@@ -1044,11 +1044,6 @@ theorem repeated_12_cubic_crossRank_certified_bool :
     rep_001, rep_002, rep_003, rep_101, rep_112, rep_113,
     rep_202, rep_212, rep_223, rep_303, rep_313, rep_323]
 
-theorem repeated_12_cubic_crossRank_certified_bool :
-    ((nonDegenerateCubicTriples.filter (fun t => !isDistinctTriple t)).all
-      checkCubicCrossCertified) = true := by
-  decide
-
 
 /-- Сертифицированная дихотомия для всех 24 троек `(a, b, c)` (`b < c`):
     построенный список `cubicCrossEchelon t` удовлетворяет `isRowEchelonBasis`
