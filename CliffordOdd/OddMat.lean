@@ -1866,6 +1866,18 @@ theorem buildEchelon14_span_iff (mats : List Mat14) (w : List Int) :
     rcases List.mem_map.mp hentry with ⟨M, hM, rfl⟩
     exact mem_buildEchelon14_inRatSpan mats hM
 
+/-- Предикат того, что `basis` является рациональным базисом для пространства строк,
+    порождённого матрицами `mats`: все строки имеют длину `196`, рациональная линейная
+    оболочка совпадает с оболочкой `matRows14 mats`, и строки линейно независимы над `ℤ`
+    (что для конечного целочисленного набора равносильно независимости над `ℚ`). -/
+def IsRatBasis14 (mats : List Mat14) (basis : List (Nat × List Int)) : Prop :=
+  AllLen 196 basis ∧
+  (∀ w : List Int, InRatSpan basis w ↔ InRatSpan (matRows14 mats) w) ∧
+  (∀ coeffs : List Int,
+    coeffs.length = basis.length →
+    (∀ col : Nat, linCombAt coeffs basis col = 0) →
+    ∀ c ∈ coeffs, c = 0)
+
 /-- В любом `IsRatBasis14` нет нулевых строк: иначе единичный коэффициент на нулевой строке
     давал бы нетривиальную линейную зависимость. -/
 theorem isRatBasis14_no_zero_row {mats : List Mat14} {basis : List (Nat × List Int)}
@@ -1906,4 +1918,53 @@ theorem isRatBasis14_no_zero_row {mats : List Mat14} {basis : List (Nat × List 
     have h10 : (1 : Int) = 0 := hb.2.2 cs hlen hlc 1 h1
     cases h10
 
+/-- Сводная теорема о базисе: если `buildEchelon14 mats` проходит булеву проверку
+    ступенчатой формы `isRowEchelonBasis`, то он образует рациональный базис
+    оболочки исходных матриц `matRows14 mats` без нулевых строк. -/
+theorem buildEchelon14_isRatBasis14 (mats : List Mat14)
+    (hech : isRowEchelonBasis (buildEchelon14 mats) = true) :
+    IsRatBasis14 mats (buildEchelon14 mats) ∧
+      (∀ entry ∈ buildEchelon14 mats, ∃ col : Nat, vecAt entry.2 col ≠ 0) := by
+  have hbasis : IsRatBasis14 mats (buildEchelon14 mats) := by
+    refine ⟨buildEchelon14_allLen mats, buildEchelon14_span_iff mats, ?_⟩
+    intro coeffs hlen hzero
+    exact isRowEchelonBasis_linearIndependent (buildEchelon14 mats) hech coeffs hlen hzero
+  exact ⟨hbasis, fun _ hentry => isRatBasis14_no_zero_row hbasis hentry⟩
 
+/-- Конструктивная дизъюнкция для отображений `φ : SignedBasis → Mat14` в ассоциативное
+    матричное умножение `matMul`: при дефекте `-1` отображение `φ` либо нарушает
+    мультипликативность на некоторой паре `(u, v)`, либо склеивает два различных элемента. -/
+theorem mat14_map_not_hom_or_not_inj_of_reassocDefectTree_neg
+    (s : BasisGauge) {F : SignCochain} {A B C : ParenIdx}
+    (hdef : reassocDefectTree F A B C = -1)
+    (hassoc : ∀ X Y Z : Mat14, matMul (matMul X Y) Z = matMul X (matMul Y Z))
+    (φ : SignedBasis → Mat14) :
+    (∃ u v : SignedBasis,
+      φ (twistedBasisMul (applyGauge s F) u v) ≠ matMul (φ u) (φ v)) ∨
+    (∃ u v : SignedBasis, φ u = φ v ∧ u ≠ v) := by
+  by_cases hhom : ∀ u v : SignedBasis,
+      φ (twistedBasisMul (applyGauge s F) u v) = matMul (φ u) (φ v)
+  · right
+    by_cases hinj : ∀ u v : SignedBasis, φ u = φ v → u = v
+    · exact False.elim
+        (no_injective_hom_of_reassocDefectTree_neg s hdef matMul hassoc φ hhom hinj)
+    · by_cases hpair : ∃ u v : SignedBasis, φ u = φ v ∧ u ≠ v
+      · exact hpair
+      · exfalso
+        apply hinj
+        intro u v huv
+        by_cases heq : u = v
+        · exact heq
+        · exact False.elim (hpair ⟨u, v, huv, heq⟩)
+  · left
+    by_cases hbad : ∃ u v : SignedBasis,
+        φ (twistedBasisMul (applyGauge s F) u v) ≠ matMul (φ u) (φ v)
+    · exact hbad
+    · exfalso
+      apply hhom
+      intro u v
+      by_cases heq : φ (twistedBasisMul (applyGauge s F) u v) = matMul (φ u) (φ v)
+      · exact heq
+      · exact False.elim (hbad ⟨u, v, heq⟩)
+
+end TwistedCliffordN4
