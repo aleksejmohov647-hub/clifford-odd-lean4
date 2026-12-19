@@ -1,280 +1,4 @@
-namespace TwistedCliffordN4
-
-/-- Индекс базисного элемента в `Z_2^4` (`0` — скаляр, `15` — объёмный элемент). -/
-abbrev BasisIdx := Fin 16
-
-/-- Индекс рабочего подпространства `W` размерности `14 = 2^4 - 2` (`1..14`). -/
-abbrev WorkIdx := Fin 14
-
-/-- Целочисленная матрица `14 × 14` без Mathlib. -/
-abbrev Mat14 := WorkIdx → WorkIdx → Int
-
-/-- Вложение рабочего индекса `0..13` в `1..14` (отбрасываем `0` и `15`). -/
-def embedWork (i : WorkIdx) : BasisIdx :=
-  ⟨i.val + 1, by omega⟩
-
-/-- Побитовое сложение (XOR) в `Z_2^4`. -/
-def xorIdx (x y : BasisIdx) : BasisIdx :=
-  ⟨(x.val ^^^ y.val) % 16, Nat.mod_lt _ (by decide)⟩
-
-/-- Стандартный генератор `e_k` (`k ∈ {0, 1, 2, 3}`) как маска `2^k`. -/
-def genIdx (k : Fin 4) : BasisIdx :=
-  match k.val with
-  | 0 => ⟨1, by decide⟩
-  | 1 => ⟨2, by decide⟩
-  | 2 => ⟨4, by decide⟩
-  | _ => ⟨8, by decide⟩
-
-/-- Знаковая 2-коцепь Альбукерке–Маджита `F : Z_2^4 × Z_2^4 → Int` со значениями в `{±1}`. -/
-structure SignCochain where
-  val : BasisIdx → BasisIdx → Int
-  pm_one : ∀ x y, val x y = 1 ∨ val x y = -1
-
-/-- 3-кограница `∂F(x, y, z) = F(x, y) F(x⊕y, z) F(y, z) F(x, y⊕z)`. -/
-def coboundary3 (F : SignCochain) (x y z : BasisIdx) : Int :=
-  F.val x y * F.val (xorIdx x y) z * F.val y z * F.val x (xorIdx y z)
-
-/-- Условие ассоциативности твиста (2-коцикл): `∂F ≡ 1`. -/
-def IsAssociativeTwist (F : SignCochain) : Prop :=
-  ∀ x y z : BasisIdx, coboundary3 F x y z = 1
-
-/-- Число перестановок для стандартного знака умножения в `Cl(4, 0)`. -/
-def cliffordParity (x y : Nat) : Nat :=
-  let b1 := (x >>> 1) &&& 1
-  let b2 := (x >>> 2) &&& 1
-  let b3 := (x >>> 3) &&& 1
-  let a0 := y &&& 1
-  let a1 := (y >>> 1) &&& 1
-  let a2 := (y >>> 2) &&& 1
-  (b1 + b2 + b3) * a0 + (b2 + b3) * a1 + b3 * a2
-
-/-- Стандартный знак `Cl(4, 0)` как эталонный 2-коцикл. -/
-def cliffordSign4 : SignCochain where
-  val x y := if cliffordParity x.val y.val % 2 = 0 then 1 else -1
-  pm_one x y := by
-    by_cases h : cliffordParity x.val y.val % 2 = 0
-    · left; simp [h]
-    · right; simp [h]
-
-/-- Твист с произвольной деформацией `δ : Z_2^4 × Z_2^4 → {±1}` поверх `Cl(4, 0)`. -/
-def deformClifford (δ : SignCochain) : SignCochain where
-  val x y := cliffordSign4.val x y * δ.val x y
-  pm_one x y := by
-    rcases cliffordSign4.pm_one x y with h1 | h1 <;>
-    rcases δ.pm_one x y with h2 | h2 <;>
-    simp [h1, h2]
-
-/-- Некоциклическая деформация `δ`: `-1` при `(x &&& 1) = 1` и `(y &&& 6) = 6`, иначе `1`. -/
-def cubicTwist : SignCochain where
-  val x y := if (x.val &&& 1) = 1 && (y.val &&& 6) = 6 then -1 else 1
-  pm_one x y := by
-    revert x y
-    decide
-
-/-- Сжатый оператор левого умножения `P_W L_{e_k}^{(F)} P_W`. -/
-def compressedL (F : SignCochain) (k : Fin 4) : Mat14 :=
-  fun i j =>
-    if xorIdx (genIdx k) (embedWork j) = embedWork i then
-      F.val (genIdx k) (embedWork j)
-    else
-      0
-
-/-- Сжатый оператор правого умножения `P_W R_{e_k}^{(F)} P_W`. -/
-def compressedR (F : SignCochain) (k : Fin 4) : Mat14 :=
-  fun i j =>
-    if xorIdx (embedWork j) (genIdx k) = embedWork i then
-      F.val (embedWork j) (genIdx k)
-    else
-      0
-
-/-- Сумма по `Fin 14` для умножения матриц без Mathlib. -/
-def sum14 (f : WorkIdx → Int) : Int :=
-  (List.finRange 14).foldl (fun acc t => acc + f t) 0
-
-/-- Умножение матриц `14 × 14`. -/
-def matMul (A B : Mat14) : Mat14 :=
-  fun i j => sum14 (fun t => A i t * B t j)
-
-/-- Коммутатор `[A, B] = A * B - B * A`. -/
-def matComm (A B : Mat14) : Mat14 :=
-  fun i j => matMul A B i j - matMul B A i j
-
-/-- Симметричность и кососимметричность матрицы `14 × 14`. -/
-def IsSym14 (A : Mat14) : Prop :=
-  ∀ i j : WorkIdx, A j i = A i j
-
-def IsSkew14 (A : Mat14) : Prop :=
-  ∀ i j : WorkIdx, A j i = -A i j
-
-def checkSymBool (A : Mat14) : Bool :=
-  (List.finRange 14).all fun i =>
-    (List.finRange 14).all fun j =>
-      A j i == A i j
-
-def checkSkewBool (A : Mat14) : Bool :=
-  (List.finRange 14).all fun i =>
-    (List.finRange 14).all fun j =>
-      A j i == -A i j
-
-/-- Проверка ассоциативности `F` булевой функцией на всех `16^3 = 4096` тройках. -/
-def checkAssocBool (F : SignCochain) : Bool :=
-  (List.finRange 16).all fun x =>
-    (List.finRange 16).all fun y =>
-      (List.finRange 16).all fun z =>
-        coboundary3 F x y z == 1
-
-theorem cliffordSign4_assoc_bool : checkAssocBool cliffordSign4 = true := by
-  decide
-
-/-- Явный свидетель нарушения ассоциативности для `cubicTwist`: `(x, y, z) = (1, 2, 4)`. -/
-theorem coboundary3_deformed_witness :
-    coboundary3 (deformClifford cubicTwist) ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨4, by decide⟩ = -1 := by
-  decide
-
-theorem deformed_not_assoc_bool : checkAssocBool (deformClifford cubicTwist) = false := by
-  decide
-
-/-- Все сжатые генераторы `L_{e_k}` и `R_{e_k}` симметричны (поэтому `i L_{e_k}`, `i R_{e_k}` косоэрмитовы). -/
-theorem deformed_L_sym_all :
-    (List.finRange 4).all (fun k => checkSymBool (compressedL (deformClifford cubicTwist) k)) = true := by
-  decide
-
-theorem deformed_R_sym_all :
-    (List.finRange 4).all (fun k => checkSymBool (compressedR (deformClifford cubicTwist) k)) = true := by
-  decide
-
-/-- Коммутатор `[L_{e_0}, R_{e_1}]` после некоциклического твиста строго кососимметричен. -/
-theorem deformed_comm_skew_01 :
-    checkSkewBool
-      (matComm
-        (compressedL (deformClifford cubicTwist) ⟨0, by decide⟩)
-        (compressedR (deformClifford cubicTwist) ⟨1, by decide⟩)) = true := by
-  decide
-
-/-- Тривиальная деформация `δ ≡ 1`. -/
-def trivialTwist : SignCochain where
-  val _ _ := 1
-  pm_one _ _ := Or.inl rfl
-
-theorem deformClifford_trivial (x y : BasisIdx) :
-    (deformClifford trivialTwist).val x y = cliffordSign4.val x y := by
-  simp [deformClifford, trivialTwist]
-
-/-- Точный мост: `checkSymBool A = true` влечёт `IsSym14 A`. -/
-theorem isSym14_of_checkSymBool {A : Mat14} (h : checkSymBool A = true) : IsSym14 A := by
-  intro i j
-  unfold checkSymBool at h
-  rw [List.all_eq_true] at h
-  have hi := h i (by simp)
-  rw [List.all_eq_true] at hi
-  have hij := hi j (by simp)
-  exact beq_iff_eq.mp hij
-
-/-- Точный мост: `checkSkewBool A = true` влечёт `IsSkew14 A`. -/
-theorem isSkew14_of_checkSkewBool {A : Mat14} (h : checkSkewBool A = true) : IsSkew14 A := by
-  intro i j
-  unfold checkSkewBool at h
-  rw [List.all_eq_true] at h
-  have hi := h i (by simp)
-  rw [List.all_eq_true] at hi
-  have hij := hi j (by simp)
-  exact beq_iff_eq.mp hij
-
-/-- Точный мост: `checkAssocBool F = true` влечёт `IsAssociativeTwist F`. -/
-theorem isAssociativeTwist_of_checkAssocBool {F : SignCochain}
-    (h : checkAssocBool F = true) : IsAssociativeTwist F := by
-  intro x y z
-  unfold checkAssocBool at h
-  rw [List.all_eq_true] at h
-  have hx := h x (by simp)
-  rw [List.all_eq_true] at hx
-  have hy := hx y (by simp)
-  rw [List.all_eq_true] at hy
-  have hz := hy z (by simp)
-  exact beq_iff_eq.mp hz
-
-/-- Настоящая `Prop`-теорема ассоциативности эталона `Cl(4, 0)`. -/
-theorem cliffordSign4_isAssociative : IsAssociativeTwist cliffordSign4 :=
-  isAssociativeTwist_of_checkAssocBool cliffordSign4_assoc_bool
-
-/-- Настоящая `Prop`-теорема: `deformClifford cubicTwist` не ассоциативен. -/
-theorem deformed_not_isAssociative : ¬ IsAssociativeTwist (deformClifford cubicTwist) := by
-  intro h
-  have hw := h ⟨1, by decide⟩ ⟨2, by decide⟩ ⟨4, by decide⟩
-  rw [coboundary3_deformed_witness] at hw
-  cases hw
-
-/-- Настоящая `Prop`-теорема кососимметричности `[L_{e_0}, R_{e_1}]` после твиста. -/
-theorem deformed_comm_isSkew_01 :
-    IsSkew14
-      (matComm
-        (compressedL (deformClifford cubicTwist) ⟨0, by decide⟩)
-        (compressedR (deformClifford cubicTwist) ⟨1, by decide⟩)) :=
-  isSkew14_of_checkSkewBool deformed_comm_skew_01
-
-/-- Знаковая замена базиса `s : Z_2^4 → {±1}` (`e_x ↦ s(x) e_x`). -/
-structure BasisGauge where
-  sign : BasisIdx → Int
-  pm_one : ∀ x, sign x = 1 ∨ sign x = -1
-
-/-- 2-кограница `∂s(x, y) = s(x) s(y) s(x ⊕ y)`. -/
-def gaugeCoboundary (s : BasisGauge) : SignCochain where
-  val x y := s.sign x * s.sign y * s.sign (xorIdx x y)
-  pm_one x y := by
-    rcases s.pm_one x with hx | hx <;>
-    rcases s.pm_one y with hy | hy <;>
-    rcases s.pm_one (xorIdx x y) with hxy | hxy <;>
-    simp [hx, hy, hxy]
-
-/-- Применение диагональной замены знаков базиса к 2-коцепи `F`. -/
-def applyGauge (s : BasisGauge) (F : SignCochain) : SignCochain where
-  val x y := F.val x y * (gaugeCoboundary s).val x y
-  pm_one x y := by
-    rcases F.pm_one x y with h1 | h1 <;>
-    rcases (gaugeCoboundary s).pm_one x y with h2 | h2 <;>
-    simp [h1, h2]
-
--- === PART 3 ===
-/-- Квадрат знака `s(x) ∈ {±1}` равен `1`. -/
-private theorem gauge_sq_one (s : BasisGauge) (x : BasisIdx) :
-    s.sign x * s.sign x = 1 := by
-  rcases s.pm_one x with h | h <;> simp [h]
-
-/-- Ассоциативность `xorIdx` на `Fin 16`. -/
-private theorem xorIdx_assoc (x y z : BasisIdx) :
-    xorIdx (xorIdx x y) z = xorIdx x (xorIdx y z) := by
-  revert x y z
-  decide
-
-/-- Алгебраическое сокращение восьми знаков в 3-когранице `∂(∂s) = 1`. -/
-private theorem gaugeCoboundary_cocycle (s : BasisGauge) (x y z : BasisIdx) :
-    coboundary3 (gaugeCoboundary s) x y z = 1 := by
-  unfold coboundary3 gaugeCoboundary
-  dsimp only
-  rw [xorIdx_assoc x y z]
-  have h1 := gauge_sq_one s x
-  have h2 := gauge_sq_one s y
-  have h3 := gauge_sq_one s z
-  have h4 := gauge_sq_one s (xorIdx x y)
-  have h5 := gauge_sq_one s (xorIdx y z)
-  have h6 := gauge_sq_one s (xorIdx x (xorIdx y z))
-  calc
-    (s.sign x * s.sign y * s.sign (xorIdx x y)) *
-      (s.sign (xorIdx x y) * s.sign z * s.sign (xorIdx x (xorIdx y z))) *
-      (s.sign y * s.sign z * s.sign (xorIdx y z)) *
-      (s.sign x * s.sign (xorIdx y z) * s.sign (xorIdx x (xorIdx y z)))
-        = (s.sign x * s.sign x) *
-          (s.sign y * s.sign y) *
-          (s.sign z * s.sign z) *
-          (s.sign (xorIdx x y) * s.sign (xorIdx x y)) *
-          (s.sign (xorIdx y z) * s.sign (xorIdx y z)) *
-          (s.sign (xorIdx x (xorIdx y z)) * s.sign (xorIdx x (xorIdx y z))) := by
-          ac_rfl
-    _ = 1 * 1 * 1 * 1 * 1 * 1 := by
-          rw [h1, h2, h3, h4, h5, h6]
-    _ = 1 := rfl
-
-/-- Калибровочная инвариантность 3-кограницы ассоциатора `coboundary3`. -/
+-кограницы ассоциатора `coboundary3`. -/
 theorem coboundary3_applyGauge (s : BasisGauge) (F : SignCochain) (x y z : BasisIdx) :
     coboundary3 (applyGauge s F) x y z = coboundary3 F x y z := by
   unfold coboundary3 applyGauge
@@ -2066,3 +1790,101 @@ theorem mat14_map_not_hom_or_not_inj_uncond
 
 end TwistedCliffordN4
 
+private theorem foldl_add_init {α : Type} (xs : List α) (f : α → Int) (init : Int) :
+    xs.foldl (fun acc t => acc + f t) init =
+      init + xs.foldl (fun acc t => acc + f t) 0 := by
+  induction xs generalizing init with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.foldl_cons, Int.zero_add]
+    rw [ih (init + f x), ih (f x), Int.add_assoc]
+
+private theorem foldl_add_distrib {α : Type} (xs : List α) (f g : α → Int) :
+    xs.foldl (fun acc t => acc + (f t + g t)) 0 =
+      xs.foldl (fun acc t => acc + f t) 0 +
+      xs.foldl (fun acc t => acc + g t) 0 := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.foldl_cons, Int.zero_add]
+    rw [foldl_add_init xs (fun t => f t + g t) (f x + g x),
+      foldl_add_init xs f (f x),
+      foldl_add_init xs g (g x), ih]
+    ac_rfl
+
+private theorem foldl_mul_left {α : Type} (c : Int) (xs : List α) (f : α → Int) :
+    c * xs.foldl (fun acc t => acc + f t) 0 =
+      xs.foldl (fun acc t => acc + c * f t) 0 := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.foldl_cons, Int.zero_add]
+    rw [foldl_add_init xs f (f x),
+      foldl_add_init xs (fun t => c * f t) (c * f x),
+      Int.mul_add, ih]
+
+private theorem foldl_mul_right {α : Type} (c : Int) (xs : List α) (f : α → Int) :
+    xs.foldl (fun acc t => acc + f t) 0 * c =
+      xs.foldl (fun acc t => acc + f t * c) 0 := by
+  induction xs with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.foldl_cons, Int.zero_add]
+    rw [foldl_add_init xs f (f x),
+      foldl_add_init xs (fun t => f t * c) (f x * c),
+      Int.add_mul, ih]
+
+private theorem foldl_swap {α β : Type} (xs : List α) (ys : List β) (h : α → β → Int) :
+    xs.foldl (fun acc x => acc + ys.foldl (fun acc2 y => acc2 + h x y) 0) 0 =
+      ys.foldl (fun acc2 y => acc2 + xs.foldl (fun acc x => acc + h x y) 0) 0 := by
+  induction xs with
+  | nil =>
+    simp only [List.foldl_nil]
+    induction ys with
+    | nil => rfl
+    | cons _ ys ihy =>
+      simp only [List.foldl_cons, Int.zero_add]
+      exact ihy
+  | cons x xs ihx =>
+    simp only [List.foldl_cons, Int.zero_add]
+    rw [foldl_add_init xs _ _, ihx, ← foldl_add_distrib]
+    congr 1
+    funext acc2 y
+    congr 1
+    rw [← foldl_add_init xs (fun x' => h x' y) (h x y)]
+
+theorem matMul_assoc (X Y Z : Mat14) :
+    matMul (matMul X Y) Z = matMul X (matMul Y Z) := by
+  funext i j
+  unfold matMul sum14
+  calc
+    (List.finRange 14).foldl
+        (fun acc u => acc + (List.finRange 14).foldl (fun a t => a + X i t * Y t u) 0 * Z u j) 0
+      = (List.finRange 14).foldl
+          (fun acc u => acc + (List.finRange 14).foldl (fun a t => a + (X i t * Y t u) * Z u j) 0) 0 := by
+          congr 1
+          funext acc u
+          rw [foldl_mul_right]
+    _ = (List.finRange 14).foldl
+          (fun a t => a + (List.finRange 14).foldl (fun acc u => acc + (X i t * Y t u) * Z u j) 0) 0 :=
+          foldl_swap (List.finRange 14) (List.finRange 14) (fun u t => (X i t * Y t u) * Z u j)
+    _ = (List.finRange 14).foldl
+          (fun a t => a + X i t * (List.finRange 14).foldl (fun acc u => acc + Y t u * Z u j) 0) 0 := by
+          congr 1
+          funext a t
+          rw [foldl_mul_left]
+          congr 1
+          congr 1
+          funext acc u
+          rw [Int.mul_assoc]
+
+theorem mat14_map_not_hom_or_not_inj_uncond
+    (s : BasisGauge) {F : SignCochain} {A B C : ParenIdx}
+    (hdef : reassocDefectTree F A B C = -1)
+    (φ : SignedBasis → Mat14) :
+    (∃ u v : SignedBasis,
+      φ (twistedBasisMul (applyGauge s F) u v) ≠ matMul (φ u) (φ v)) ∨
+    (∃ u v : SignedBasis, φ u = φ v ∧ u ≠ v) :=
+  mat14_map_not_hom_or_not_inj_of_reassocDefectTree_neg s hdef matMul_assoc φ
+
+end TwistedCliffordN4
