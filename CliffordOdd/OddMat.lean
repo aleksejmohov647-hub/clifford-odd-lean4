@@ -1325,7 +1325,62 @@ theorem inRatSpan_of_linComb {basis : List (Nat × List Int)} {u v w : List Int}
     have hR : (sv * sw) * (β * vecAt w col) = (sv * β) * (sw * vecAt w col) := by ac_rfl
     rw [hL, hR]
 
-/-- Развёртка любой матрицы `14 × 14` через `flatten14` имеет длину ровно `196`. -/
+theorem primitiveVec_length (v : List Int) :
+    (primitiveVec v).length = v.length := by
+  unfold primitiveVec
+  dsimp only
+  split <;> simp
+
+theorem eliminateRow_length (pivot : Nat) (b v : List Int)
+    (hlen : b.length = v.length) :
+    (eliminateRow pivot b v).length = v.length := by
+  unfold eliminateRow
+  cases b[pivot]? with
+  | none => rfl
+  | some bp =>
+    cases v[pivot]? with
+    | none => rfl
+    | some vp =>
+      dsimp only
+      split
+      · rfl
+      · rw [primitiveVec_length, List.length_zipWith, hlen, Nat.min_self]
+
+def AllLen (n : Nat) (basis : List (Nat × List Int)) : Prop :=
+  ∀ entry ∈ basis, entry.2.length = n
+
+private theorem foldl_eliminateRow_length (n : Nat) :
+    ∀ (basis : List (Nat × List Int)) (cur : List Int),
+      AllLen n basis →
+      cur.length = n →
+      (basis.foldl (fun acc (p, b) => eliminateRow p b acc) cur).length = n
+  | [], cur, _, hcur => hcur
+  | (p, b) :: rest, cur, hbasis, hcur => by
+    have hb : b.length = n := hbasis (p, b) (List.mem_cons_self ..)
+    have hrest : AllLen n rest :=
+      fun e he => hbasis e (List.mem_cons_of_mem (p, b) he)
+    have hstep : (eliminateRow p b cur).length = n := by
+      rw [eliminateRow_length p b cur (hb.trans hcur.symm), hcur]
+    exact foldl_eliminateRow_length n rest (eliminateRow p b cur) hrest hstep
+
+theorem insertEchelon_allLen {n : Nat} {basis : List (Nat × List Int)} {v : List Int}
+    (hbasis : AllLen n basis) (hv : v.length = n) :
+    AllLen n (insertEchelon basis v) := by
+  unfold insertEchelon
+  dsimp only
+  have hred :
+      (basis.foldl (fun cur (p, b) => eliminateRow p b cur) (primitiveVec v)).length = n := by
+    apply foldl_eliminateRow_length n basis (primitiveVec v) hbasis
+    rw [primitiveVec_length, hv]
+  cases firstPivot (basis.foldl (fun cur (p, b) => eliminateRow p b cur) (primitiveVec v)) with
+  | none => exact hbasis
+  | some p =>
+    intro entry hmem
+    rcases List.mem_append.mp hmem with hleft | hright
+    · exact hbasis entry hleft
+    · rw [List.mem_singleton.mp hright]
+      exact hred
+
 theorem flatten14_length (M : Mat14) : (flatten14 M).length = 196 := by
   unfold flatten14
   rw [List.length_flatMap]
@@ -1346,7 +1401,6 @@ private theorem foldl_insertEchelon_allLen (n : Nat) :
       insertEchelon_allLen hbasis hM
     exact foldl_insertEchelon_allLen n rest (insertEchelon basis (flatten14 M)) hrest hnext
 
-/-- Каждая строка, построенная `buildEchelon14 mats`, имеет длину ровно `196`. -/
 theorem buildEchelon14_allLen (mats : List Mat14) :
     AllLen 196 (buildEchelon14 mats) := by
   unfold buildEchelon14
@@ -1356,14 +1410,13 @@ theorem buildEchelon14_allLen (mats : List Mat14) :
   · intro _ hmem
     cases hmem
 
-/-- Любой вектор из `InRatSpan basis` остаётся в `InRatSpan (insertEchelon basis v)`. -/
 theorem inRatSpan_insertEchelon {basis : List (Nat × List Int)} {v w : List Int}
     (hw : InRatSpan basis w) :
     InRatSpan (insertEchelon basis v) w := by
   unfold insertEchelon
-  split
-  · exact hw
-  · exact inRatSpan_append_right hw
+  dsimp only
+  cases firstPivot (basis.foldl (fun cur (p, b) => eliminateRow p b cur) (primitiveVec v)) with
+  | none => exact hw
+  | some _ => exact inRatSpan_append_right hw
 
 end TwistedCliffordN4
-
