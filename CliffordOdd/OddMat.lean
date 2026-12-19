@@ -1754,38 +1754,5 @@ private theorem foldl_swap {α β : Type} (xs : List α) (ys : List β) (h : α 
     congr 1
     rw [← foldl_add_init xs (fun x' => h x' y) (h x y)]
 
-theorem matMul_assoc (X Y Z : Mat14) :
-    matMul (matMul X Y) Z = matMul X (matMul Y Z) := by
-  funext i j
-  unfold matMul sum14
-  calc
-    (List.finRange 14).foldl
-        (fun acc u => acc + (List.finRange 14).foldl (fun a t => a + X i t * Y t u) 0 * Z u j) 0
-      = (List.finRange 14).foldl
-          (fun acc u => acc + (List.finRange 14).foldl (fun a t => a + (X i t * Y t u) * Z u j) 0) 0 := by
-          congr 1
-          funext acc u
-          rw [foldl_mul_right]
-    _ = (List.finRange 14).foldl
-          (fun a t => a + (List.finRange 14).foldl (fun acc u => acc + (X i t * Y t u) * Z u j) 0) 0 :=
-          foldl_swap (List.finRange 14) (List.finRange 14) (fun u t => (X i t * Y t u) * Z u j)
-    _ = (List.finRange 14).foldl
-          (fun a t => a + X i t * (List.finRange 14).foldl (fun acc u => acc + Y t u * Z u j) 0) 0 := by
-          congr 1
-          funext a t
-          rw [foldl_mul_left]
-          congr 1
-          congr 1
-          funext acc u
-          rw [Int.mul_assoc]
-
-theorem mat14_map_not_hom_or_not_inj_uncond
-    (s : BasisGauge) {F : SignCochain} {A B C : ParenIdx}
-    (hdef : reassocDefectTree F A B C = -1)
-    (φ : SignedBasis → Mat14) :
-    (∃ u v : SignedBasis,
-      φ (twistedBasisMul (applyGauge s F) u v) ≠ matMul (φ u) (φ v)) ∨
-    (∃ u v : SignedBasis, φ u = φ v ∧ u ≠ v) :=
-  mat14_map_not_hom_or_not_inj_of_reassocDefectTree_neg s hdef matMul_assoc φ
 
 end TwistedCliffordN4
