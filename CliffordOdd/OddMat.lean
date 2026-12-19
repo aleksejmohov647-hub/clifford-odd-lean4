@@ -1743,9 +1743,9 @@ private theorem foldl_swap {α β : Type} (xs : List α) (ys : List β) (h : α 
     simp only [List.foldl_nil]
     induction ys with
     | nil => rfl
-    | cons y ys ihy =>
+    | cons _ ys ihy =>
       simp only [List.foldl_cons, Int.zero_add]
-      rw [foldl_add_init ys _ 0, Int.zero_add, ihy]
+      exact ihy
   | cons x xs ihx =>
     simp only [List.foldl_cons, Int.zero_add]
     rw [foldl_add_init xs _ _, ihx, ← foldl_add_distrib]
@@ -1789,4 +1789,3 @@ theorem mat14_map_not_hom_or_not_inj_uncond
   mat14_map_not_hom_or_not_inj_of_reassocDefectTree_neg s hdef matMul_assoc φ
 
 end TwistedCliffordN4
-
