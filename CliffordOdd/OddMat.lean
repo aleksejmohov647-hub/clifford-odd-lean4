@@ -1419,4 +1419,213 @@ theorem inRatSpan_insertEchelon {basis : List (Nat × List Int)} {v w : List Int
   | none => exact hw
   | some _ => exact inRatSpan_append_right hw
 
+private def listGcdFrom (acc : Nat) : List Int → Nat
+  | [] => acc
+  | x :: xs => listGcdFrom (Nat.gcd acc x.natAbs) xs
+
+private theorem listGcdFrom_eq_foldl (acc : Nat) (v : List Int) :
+    v.foldl (fun a x => Nat.gcd a x.natAbs) acc = listGcdFrom acc v := by
+  induction v generalizing acc with
+  | nil => rfl
+  | cons x xs ih => exact ih (Nat.gcd acc x.natAbs)
+
+private theorem listGcdFrom_dvd_acc (acc : Nat) (v : List Int) :
+    listGcdFrom acc v ∣ acc := by
+  induction v generalizing acc with
+  | nil => exact Nat.dvd_refl acc
+  | cons x xs ih =>
+    exact Nat.dvd_trans (ih (Nat.gcd acc x.natAbs)) (Nat.gcd_dvd_left acc x.natAbs)
+
+private theorem listGcdFrom_dvd_mem (acc : Nat) (v : List Int) {x : Int} (hx : x ∈ v) :
+    listGcdFrom acc v ∣ x.natAbs := by
+  induction v generalizing acc with
+  | nil => cases hx
+  | cons y ys ih =>
+    rcases List.mem_cons.mp hx with rfl | hys
+    · exact Nat.dvd_trans (listGcdFrom_dvd_acc (Nat.gcd acc x.natAbs) ys)
+        (Nat.gcd_dvd_right acc x.natAbs)
+    · exact ih (Nat.gcd acc y.natAbs) hys
+
+private theorem primitiveVec_scale_vecAt (v : List Int) :
+    ∃ k : Int, k ≠ 0 ∧ ∀ col : Nat, k * vecAt (primitiveVec v) col = vecAt v col := by
+  unfold primitiveVec
+  dsimp only
+  set g : Nat := v.foldl (fun acc x => Nat.gcd acc x.natAbs) 0
+  by_cases hg : g ≤ 1
+  · refine ⟨1, by decide, ?_⟩
+    intro col
+    simp [hg]
+  · have hg_ne : Int.ofNat g ≠ 0 := by
+      intro h0
+      have : g = 0 := Int.ofNat.inj h0
+      omega
+    refine ⟨Int.ofNat g, hg_ne, ?_⟩
+    intro col
+    simp only [hg, ↓reduceIte, vecAt, List.getElem?_map]
+    cases hget : v[col]? with
+    | none =>
+      simp
+    | some x =>
+      have hmem : x ∈ v := List.mem_of_getElem? hget
+      have hdvd_nat : g ∣ x.natAbs := by
+        have h := listGcdFrom_dvd_mem 0 v hmem
+        rwa [← listGcdFrom_eq_foldl 0 v] at h
+      have hdvd : Int.ofNat g ∣ x := Int.ofNat_dvd.mpr hdvd_nat
+      simpa using Int.mul_ediv_cancel' hdvd
+
+private theorem inRatSpan_primitiveVec_iff {basis : List (Nat × List Int)} {v : List Int} :
+    InRatSpan basis (primitiveVec v) ↔ InRatSpan basis v := by
+  rcases primitiveVec_scale_vecAt v with ⟨k, hk, hscale⟩
+  constructor
+  · intro hp
+    exact inRatSpan_of_linComb (α := k) (β := 0) hk
+      (fun col => by rw [← hscale col, Int.zero_mul, Int.add_zero]) hp hp
+  · exact inRatSpan_of_rescale hk hscale
+
+private theorem vecAt_zipWith_linear (α β : Int) :
+    ∀ (b v : List Int) (col : Nat),
+      b.length = v.length →
+      vecAt (List.zipWith (fun bi vi => α * vi + β * bi) b v) col =
+        α * vecAt v col + β * vecAt b col
+  | [], [], _, _ => by
+    simp [vecAt]
+  | [], _ :: _, _, hlen => by cases hlen
+  | _ :: _, [], _, hlen => by cases hlen
+  | _ :: _, _ :: _, 0, _ => by
+    simp [vecAt]
+  | _ :: bs, _ :: vs, k + 1, hlen => by
+    simp only [List.length_cons, Nat.succ.injEq] at hlen
+    simpa [vecAt] using vecAt_zipWith_linear α β bs vs k hlen
+
+private theorem inRatSpan_recover_from_elimRow
+    {target : List (Nat × List Int)} {p : Nat} {b cur : List Int}
+    (hlen : b.length = cur.length)
+    (hb : InRatSpan target b)
+    (hnext : InRatSpan target (eliminateRow p b cur)) :
+    InRatSpan target cur := by
+  unfold eliminateRow at hnext
+  cases hbp : b[p]? with
+  | none =>
+    simp only [hbp] at hnext
+    exact hnext
+  | some bp =>
+    cases hvp : cur[p]? with
+    | none =>
+      simp only [hbp, hvp] at hnext
+      exact hnext
+    | some vp =>
+      simp only [hbp, hvp] at hnext
+      by_cases hzero : (bp == 0 || vp == 0) = true
+      · simp only [hzero, ↓reduceIte] at hnext
+        exact hnext
+      · simp only [hzero, Bool.false_eq_true, ↓reduceIte] at hnext
+        have hbp_ne : bp ≠ 0 := by
+          intro h0
+          have : (bp == 0 || vp == 0) = true := by simp [h0]
+          exact hzero this
+        have hprim :
+            InRatSpan target (List.zipWith (fun bi vi => bp * vi - vp * bi) b cur) :=
+          inRatSpan_primitiveVec_iff.mp hnext
+        have hrel :
+            ∀ col : Nat,
+              vecAt (List.zipWith (fun bi vi => bp * vi - vp * bi) b cur) col =
+                bp * vecAt cur col + (-vp) * vecAt b col := by
+          intro col
+          have hz :
+              List.zipWith (fun bi vi => bp * vi - vp * bi) b cur =
+                List.zipWith (fun bi vi => bp * vi + (-vp) * bi) b cur := by
+            congr 1
+            funext bi vi
+            rw [Int.sub_eq_add_neg, Int.neg_mul]
+          rw [hz]
+          exact vecAt_zipWith_linear bp (-vp) b cur col hlen
+        exact inRatSpan_recover_from_elim hbp_ne hrel hprim hb
+
+private theorem inRatSpan_recover_from_foldl {n : Nat} {target : List (Nat × List Int)} :
+    ∀ (rest : List (Nat × List Int)) (cur : List Int),
+      AllLen n rest →
+      cur.length = n →
+      (∀ entry ∈ rest, InRatSpan target entry.2) →
+      InRatSpan target (rest.foldl (fun acc (p, b) => eliminateRow p b acc) cur) →
+      InRatSpan target cur
+  | [], _, _, _, _, hfin => hfin
+  | (p, b) :: tail, cur, hlen_rest, hcur_len, hsub, hfin => by
+    have hb_len : b.length = n := hlen_rest (p, b) (List.mem_cons_self ..)
+    have htail_len : AllLen n tail :=
+      fun e he => hlen_rest e (List.mem_cons_of_mem (p, b) he)
+    have htail_sub : ∀ e ∈ tail, InRatSpan target e.2 :=
+      fun e he => hsub e (List.mem_cons_of_mem (p, b) he)
+    have hstep_len : (eliminateRow p b cur).length = n := by
+      rw [eliminateRow_length p b cur (hb_len.trans hcur_len.symm), hcur_len]
+    have hstep_in : InRatSpan target (eliminateRow p b cur) :=
+      inRatSpan_recover_from_foldl tail (eliminateRow p b cur) htail_len hstep_len htail_sub hfin
+    exact inRatSpan_recover_from_elimRow (hb_len.trans hcur_len.symm)
+      (hsub (p, b) (List.mem_cons_self ..)) hstep_in
+
+/-- Входная строка `v` длины `n` всегда принадлежит рациональной оболочке `insertEchelon basis v`. -/
+theorem self_inRatSpan_insertEchelon {n : Nat} {basis : List (Nat × List Int)} {v : List Int}
+    (hbasis : AllLen n basis) (hv : v.length = n) :
+    InRatSpan (insertEchelon basis v) v := by
+  have hred_in :
+      InRatSpan (insertEchelon basis v)
+        (basis.foldl (fun cur (p, b) => eliminateRow p b cur) (primitiveVec v)) := by
+    unfold insertEchelon
+    dsimp only
+    cases hfp : firstPivot
+        (basis.foldl (fun cur (p, b) => eliminateRow p b cur) (primitiveVec v)) with
+    | none =>
+      exact zero_inRatSpan basis _ (vecAt_eq_zero_of_firstPivot_none _ hfp)
+    | some p =>
+      exact mem_inRatSpan (entry := (p.1, _))
+        (List.mem_append_right basis (List.mem_singleton_self _))
+  have hsub : ∀ entry ∈ basis, InRatSpan (insertEchelon basis v) entry.2 :=
+    fun entry hmem => inRatSpan_insertEchelon (mem_inRatSpan hmem)
+  have hprim_len : (primitiveVec v).length = n := by
+    rw [primitiveVec_length, hv]
+  have hprim_in : InRatSpan (insertEchelon basis v) (primitiveVec v) :=
+    inRatSpan_recover_from_foldl basis (primitiveVec v) hbasis hprim_len hsub hred_in
+  exact inRatSpan_primitiveVec_iff.mp hprim_in
+
+private theorem inRatSpan_foldl_insertEchelon {w : List Int} :
+    ∀ (mats : List Mat14) (basis : List (Nat × List Int)),
+      InRatSpan basis w →
+      InRatSpan (mats.foldl (fun acc X => insertEchelon acc (flatten14 X)) basis) w
+  | [], _, hw => hw
+  | X :: rest, basis, hw =>
+    inRatSpan_foldl_insertEchelon rest (insertEchelon basis (flatten14 X))
+      (inRatSpan_insertEchelon hw)
+
+private theorem foldl_insertEchelon_preserves_span (n : Nat) :
+    ∀ (mats : List Mat14) (basis : List (Nat × List Int)),
+      (∀ M ∈ mats, (flatten14 M).length = n) →
+      AllLen n basis →
+      ∀ M ∈ mats,
+        InRatSpan (mats.foldl (fun acc X => insertEchelon acc (flatten14 X)) basis) (flatten14 M)
+  | [], _, _, _, _, hmem => by
+    cases hmem
+  | head :: tail, basis, hmats, hbasis, M, hmem => by
+    have hhead_len : (flatten14 head).length = n := hmats head (List.mem_cons_self ..)
+    have htail_len : ∀ X ∈ tail, (flatten14 X).length = n :=
+      fun X hX => hmats X (List.mem_cons_of_mem head hX)
+    have hnext_all : AllLen n (insertEchelon basis (flatten14 head)) :=
+      insertEchelon_allLen hbasis hhead_len
+    rcases List.mem_cons.mp hmem with rfl | htail
+    · exact inRatSpan_foldl_insertEchelon tail (insertEchelon basis (flatten14 M))
+        (self_inRatSpan_insertEchelon hbasis hhead_len)
+    · exact foldl_insertEchelon_preserves_span n tail
+        (insertEchelon basis (flatten14 head)) htail_len hnext_all M htail
+
+/-- Каждая входная матрица `M ∈ mats` (в развёртке `flatten14 M`) принадлежит
+    рациональной линейной оболочке базиса `buildEchelon14 mats`. -/
+theorem mem_buildEchelon14_inRatSpan (mats : List Mat14) {M : Mat14} (hM : M ∈ mats) :
+    InRatSpan (buildEchelon14 mats) (flatten14 M) := by
+  unfold buildEchelon14
+  apply foldl_insertEchelon_preserves_span 196 mats []
+  · intro X _
+    exact flatten14_length X
+  · intro _ hmem
+    cases hmem
+  · exact hM
+
 end TwistedCliffordN4
+
