@@ -1070,4 +1070,26 @@ theorem cubicCrossEchelon_certified (t : Fin 4 × Fin 4 × Fin 4)
   simp only [Bool.and_eq_true, beq_iff_eq] at hcert
   exact hcert
 
+inductive ParenIdx where
+  | leaf : BasisIdx → ParenIdx
+  | node : ParenIdx → ParenIdx → ParenIdx
+  deriving DecidableEq, Repr
+
+def ParenIdx.evalIdx : ParenIdx → BasisIdx
+  | .leaf x => x
+  | .node l r => xorIdx l.evalIdx r.evalIdx
+
+def ParenIdx.evalSign (F : SignCochain) : ParenIdx → Int
+  | .leaf _ => 1
+  | .node l r =>
+      l.evalSign F * r.evalSign F * F.val l.evalIdx r.evalIdx
+
+theorem paren_reassoc_ratio_eq_coboundary3 (F : SignCochain) (x y z : BasisIdx) :
+    (ParenIdx.node (.node (.leaf x) (.leaf y)) (.leaf z)).evalSign F *
+      (ParenIdx.node (.leaf x) (.node (.leaf y) (.leaf z))).evalSign F =
+      coboundary3 F x y z := by
+  simp only [ParenIdx.evalSign, ParenIdx.evalIdx, coboundary3, Int.one_mul, Int.mul_one]
+  ac_rfl
+
 end TwistedCliffordN4
+
