@@ -1967,4 +1967,67 @@ theorem mat14_map_not_hom_or_not_inj_of_reassocDefectTree_neg
       · exact heq
       · exact False.elim (hbad ⟨u, v, heq⟩)
 
+-- === PART 10a: ОБОБЩЁННАЯ СУММА ПО Fin 14 И СПЕЦИФИКАЦИЯ W ===
+
+private theorem foldl_add_zero {α : Type} (l : List α) (f : α → Int) (acc : Int)
+    (h : ∀ t ∈ l, f t = 0) : l.foldl (fun s t => s + f t) acc = acc := by
+  induction l generalizing acc with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [List.foldl_cons, h x (List.mem_cons_self ..), Int.add_zero]
+    exact ih acc (fun t ht => h t (List.mem_cons_of_mem x ht))
+
+private theorem foldl_add_single {α : Type} (l : List α) (f : α → Int)
+    (t₀ : α) (acc : Int) (hnodup : l.Nodup) (hmem : t₀ ∈ l)
+    (hzero : ∀ t, t ≠ t₀ → f t = 0) :
+    l.foldl (fun s t => s + f t) acc = acc + f t₀ := by
+  induction l generalizing acc with
+  | nil => cases hmem
+  | cons x xs ih =>
+    rcases List.nodup_cons.mp hnodup with ⟨hx_not, hxs⟩
+    rcases List.mem_cons.mp hmem with rfl | ht₀_xs
+    · simp only [List.foldl_cons]
+      exact foldl_add_zero xs f (acc + f t₀)
+        (fun t ht => hzero t (fun heq => hx_not (heq ▸ ht)))
+    · have hx0 : f x = 0 := hzero x (fun heq => hx_not (heq ▸ ht₀_xs))
+      simp only [List.foldl_cons, hx0, Int.add_zero]
+      exact ih acc hxs ht₀_xs
+
+/-- Выделение единственного ненулевого слагаемого `t₀ : WorkIdx` в `sum14`. -/
+theorem sum14_single (f : WorkIdx → Int) (t₀ : WorkIdx)
+    (hzero : ∀ t : WorkIdx, t ≠ t₀ → f t = 0) : sum14 f = f t₀ := by
+  unfold sum14
+  rw [foldl_add_single (List.finRange 14) f t₀ 0
+    (List.nodup_finRange 14) (List.mem_finRange t₀) hzero, Int.zero_add]
+
+/-- Тождественное зануление `sum14`, если все слагаемые равны `0`. -/
+theorem sum14_zero (f : WorkIdx → Int) (hzero : ∀ t : WorkIdx, f t = 0) :
+    sum14 f = 0 :=
+  foldl_add_zero (List.finRange 14) f 0 (fun t _ => hzero t)
+
+/-- Признак попадания элемента `x ∈ Z_2^4` в рабочее подпространство `W = {1..14}`. -/
+def inWorkMask (x : BasisIdx) : Bool :=
+  1 ≤ x.val && x.val ≤ 14
+
+/-- Точная спецификация `inWorkMask`: `true` тогда и только тогда, когда `x` в образе `embedWork`. -/
+theorem inWorkMask_eq_true_iff (x : BasisIdx) :
+    inWorkMask x = true ↔ ∃ t : WorkIdx, embedWork t = x := by
+  unfold inWorkMask
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  constructor
+  · intro hx
+    exact ⟨⟨x.val - 1, by omega⟩, Fin.ext (by simp only [embedWork]; omega)⟩
+  · rintro ⟨t, rfl⟩
+    have ht := t.isLt
+    simp only [embedWork]; omega
+
+/-- Характеризация границы: `inWorkMask x = false ↔ x.val = 0 ∨ x.val = 15`. -/
+theorem inWorkMask_false_iff (x : BasisIdx) :
+    inWorkMask x = false ↔ x.val = 0 ∨ x.val = 15 := by
+  have hlt := x.isLt
+  unfold inWorkMask
+  by_cases h1 : 1 ≤ x.val <;> by_cases h2 : x.val ≤ 14 <;> simp [h1, h2] <;> omega
+
+-- === КОНЕЦ PART 10a (файл CliffordOdd/OddMat.lean) ===
 end TwistedCliffordN4
+
