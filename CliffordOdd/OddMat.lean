@@ -1281,6 +1281,7 @@ theorem linCombAt_combineCoeffs :
     simp only [List.length_cons, Nat.succ.injEq] at h1 h2
     have ih := linCombAt_combineCoeffs a xs b ys rest col h1 h2
     simp only [combineCoeffs, List.zipWith_cons_cons, linCombAt]
+    simp only [combineCoeffs] at ih
     rw [ih, Int.add_mul, Int.mul_assoc a x (vecAt r col), Int.mul_assoc b y (vecAt r col),
       Int.mul_add a (x * vecAt r col) (linCombAt xs rest col),
       Int.mul_add b (y * vecAt r col) (linCombAt ys rest col)]
@@ -1325,4 +1326,3 @@ theorem inRatSpan_of_linComb {basis : List (Nat × List Int)} {u v w : List Int}
     rw [hL, hR]
 
 end TwistedCliffordN4
-
