@@ -2030,4 +2030,60 @@ theorem inWorkMask_false_iff (x : BasisIdx) :
 
 -- === КОНЕЦ PART 10a (файл CliffordOdd/OddMat.lean) ===
 end TwistedCliffordN4
+-- === PART 10b: МАТРИЧНЫЕ ЭЛЕМЕНТЫ LR И RL С УЧЁТОМ ГРАНИЦЫ W ===
+
+private theorem embedWork_inj {i j : WorkIdx} (h : embedWork i = embedWork j) : i = j :=
+  Fin.ext (by have hv := congrArg Fin.val h; simp only [embedWork] at hv; omega)
+
+private theorem no_embedWork_of_false {x : BasisIdx} (hx : inWorkMask x = false)
+    (t : WorkIdx) : x ≠ embedWork t := fun heq => by
+  have ht := (inWorkMask_eq_true_iff x).mpr ⟨t, heq.symm⟩
+  rw [ht] at hx; cases hx
+
+/-- Полная формула элемента `matMul (compressedL F a) (compressedR F b) i j`. -/
+theorem matMul_LR_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
+    matMul (compressedL F a) (compressedR F b) i j =
+      if inWorkMask (xorIdx (embedWork j) (genIdx b)) &&
+         (xorIdx (genIdx a) (xorIdx (embedWork j) (genIdx b)) == embedWork i) then
+        F.val (embedWork j) (genIdx b) * F.val (genIdx a) (xorIdx (embedWork j) (genIdx b))
+      else 0 := by
+  cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) with
+  | false =>
+    simp only [Bool.false_and, ↓reduceIte]
+    exact sum14_zero _ fun t => by simp [compressedR, no_embedWork_of_false hR t]
+  | true =>
+    rcases (inWorkMask_eq_true_iff _).mp hR with ⟨tR, htR⟩
+    unfold matMul; rw [sum14_single _ tR]
+    · unfold compressedL compressedR; rw [htR]; simp only [Bool.true_and, ↓reduceIte]
+      by_cases hi : xorIdx (genIdx a) (xorIdx (embedWork j) (genIdx b)) = embedWork i
+      · simp only [hi, beq_self_eq_true, ↓reduceIte]; exact Int.mul_comm _ _
+      · simp [hi, beq_false_of_ne hi]
+    · exact fun t hne => by
+        simp [compressedR, fun heq : xorIdx (embedWork j) (genIdx b) = embedWork t =>
+          hne (embedWork_inj (heq.symm.trans htR))]
+
+/-- Полная формула элемента `matMul (compressedR F b) (compressedL F a) i j`. -/
+theorem matMul_RL_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
+    matMul (compressedR F b) (compressedL F a) i j =
+      if inWorkMask (xorIdx (genIdx a) (embedWork j)) &&
+         (xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) == embedWork i) then
+        F.val (genIdx a) (embedWork j) * F.val (xorIdx (genIdx a) (embedWork j)) (genIdx b)
+      else 0 := by
+  cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) with
+  | false =>
+    simp only [Bool.false_and, ↓reduceIte]
+    exact sum14_zero _ fun t => by simp [compressedL, no_embedWork_of_false hL t]
+  | true =>
+    rcases (inWorkMask_eq_true_iff _).mp hL with ⟨tL, htL⟩
+    unfold matMul; rw [sum14_single _ tL]
+    · unfold compressedR compressedL; rw [htL]; simp only [Bool.true_and, ↓reduceIte]
+      by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+      · simp only [hi, beq_self_eq_true, ↓reduceIte]; exact Int.mul_comm _ _
+      · simp [hi, beq_false_of_ne hi]
+    · exact fun t hne => by
+        simp [compressedL, fun heq : xorIdx (genIdx a) (embedWork j) = embedWork t =>
+          hne (embedWork_inj (heq.symm.trans htL))]
+
+-- === КОНЕЦ PART 10b (файл CliffordOdd/OddMat.lean) ===
+end TwistedCliffordN4
 
