@@ -2028,8 +2028,6 @@ theorem inWorkMask_false_iff (x : BasisIdx) :
   unfold inWorkMask
   by_cases h1 : 1 ≤ x.val <;> by_cases h2 : x.val ≤ 14 <;> simp [h1, h2] <;> omega
 
--- === КОНЕЦ PART 10a (файл CliffordOdd/OddMat.lean) ===
-end TwistedCliffordN4
 -- === PART 10b: МАТРИЧНЫЕ ЭЛЕМЕНТЫ LR И RL С УЧЁТОМ ГРАНИЦЫ W ===
 
 private theorem embedWork_inj {i j : WorkIdx} (h : embedWork i = embedWork j) : i = j :=
