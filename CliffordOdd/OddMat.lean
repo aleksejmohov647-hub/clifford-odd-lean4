@@ -925,14 +925,125 @@ def checkCubicCrossCertified (t : Fin 4 × Fin 4 × Fin 4) : Bool :=
   isRowEchelonBasis B && (B.length == expectedCubicCrossRank t)
 
 set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 2000000 in
+private theorem dist_012 : checkCubicCrossCertified (⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem dist_013 : checkCubicCrossCertified (⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem dist_023 : checkCubicCrossCertified (⟨0, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem dist_102 : checkCubicCrossCertified (⟨1, by decide⟩, ⟨0, by decide⟩, ⟨2, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem dist_103 : checkCubicCrossCertified (⟨1, by decide⟩, ⟨0, by decide⟩, ⟨3, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem dist_123 : checkCubicCrossCertified (⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem dist_201 : checkCubicCrossCertified (⟨2, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem dist_203 : checkCubicCrossCertified (⟨2, by decide⟩, ⟨0, by decide⟩, ⟨3, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem dist_213 : checkCubicCrossCertified (⟨2, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem dist_301 : checkCubicCrossCertified (⟨3, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem dist_302 : checkCubicCrossCertified (⟨3, by decide⟩, ⟨0, by decide⟩, ⟨2, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem dist_312 : checkCubicCrossCertified (⟨3, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩) = true := by decide
+
 theorem distinct_12_cubic_crossRank_certified_bool :
     ((nonDegenerateCubicTriples.filter isDistinctTriple).all
       checkCubicCrossCertified) = true := by
-  decide
+  have hlist :
+      nonDegenerateCubicTriples.filter isDistinctTriple =
+        [(⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩),
+         (⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩),
+         (⟨0, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩),
+         (⟨1, by decide⟩, ⟨0, by decide⟩, ⟨2, by decide⟩),
+         (⟨1, by decide⟩, ⟨0, by decide⟩, ⟨3, by decide⟩),
+         (⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩),
+         (⟨2, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩),
+         (⟨2, by decide⟩, ⟨0, by decide⟩, ⟨3, by decide⟩),
+         (⟨2, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩),
+         (⟨3, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩),
+         (⟨3, by decide⟩, ⟨0, by decide⟩, ⟨2, by decide⟩),
+         (⟨3, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩)] := by
+    decide
+  rw [hlist]
+  simp only [List.all_cons, List.all_nil, Bool.and_true,
+    dist_012, dist_013, dist_023, dist_102, dist_103, dist_123,
+    dist_201, dist_203, dist_213, dist_301, dist_302, dist_312]
 
 set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
+set_option maxHeartbeats 2000000 in
+private theorem rep_001 : checkCubicCrossCertified (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem rep_002 : checkCubicCrossCertified (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨2, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem rep_003 : checkCubicCrossCertified (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨3, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem rep_101 : checkCubicCrossCertified (⟨1, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem rep_112 : checkCubicCrossCertified (⟨1, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem rep_113 : checkCubicCrossCertified (⟨1, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem rep_202 : checkCubicCrossCertified (⟨2, by decide⟩, ⟨0, by decide⟩, ⟨2, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem rep_212 : checkCubicCrossCertified (⟨2, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem rep_223 : checkCubicCrossCertified (⟨2, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem rep_303 : checkCubicCrossCertified (⟨3, by decide⟩, ⟨0, by decide⟩, ⟨3, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem rep_313 : checkCubicCrossCertified (⟨3, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩) = true := by decide
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 2000000 in
+private theorem rep_323 : checkCubicCrossCertified (⟨3, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩) = true := by decide
+
+theorem repeated_12_cubic_crossRank_certified_bool :
+    ((nonDegenerateCubicTriples.filter (fun t => !isDistinctTriple t)).all
+      checkCubicCrossCertified) = true := by
+  have hlist :
+      nonDegenerateCubicTriples.filter (fun t => !isDistinctTriple t) =
+        [(⟨0, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩),
+         (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨2, by decide⟩),
+         (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨3, by decide⟩),
+         (⟨1, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩),
+         (⟨1, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩),
+         (⟨1, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩),
+         (⟨2, by decide⟩, ⟨0, by decide⟩, ⟨2, by decide⟩),
+         (⟨2, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩),
+         (⟨2, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩),
+         (⟨3, by decide⟩, ⟨0, by decide⟩, ⟨3, by decide⟩),
+         (⟨3, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩),
+         (⟨3, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩)] := by
+    decide
+  rw [hlist]
+  simp only [List.all_cons, List.all_nil, Bool.and_true,
+    rep_001, rep_002, rep_003, rep_101, rep_112, rep_113,
+    rep_202, rep_212, rep_223, rep_303, rep_313, rep_323]
+
 theorem repeated_12_cubic_crossRank_certified_bool :
     ((nonDegenerateCubicTriples.filter (fun t => !isDistinctTriple t)).all
       checkCubicCrossCertified) = true := by
