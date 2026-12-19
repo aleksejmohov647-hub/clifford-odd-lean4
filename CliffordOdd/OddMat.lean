@@ -1325,4 +1325,45 @@ theorem inRatSpan_of_linComb {basis : List (Nat × List Int)} {u v w : List Int}
     have hR : (sv * sw) * (β * vecAt w col) = (sv * β) * (sw * vecAt w col) := by ac_rfl
     rw [hL, hR]
 
+/-- Развёртка любой матрицы `14 × 14` через `flatten14` имеет длину ровно `196`. -/
+theorem flatten14_length (M : Mat14) : (flatten14 M).length = 196 := by
+  unfold flatten14
+  rw [List.length_flatMap]
+  simp only [List.length_map, List.length_finRange]
+  decide
+
+private theorem foldl_insertEchelon_allLen (n : Nat) :
+    ∀ (mats : List Mat14) (basis : List (Nat × List Int)),
+      (∀ M ∈ mats, (flatten14 M).length = n) →
+      AllLen n basis →
+      AllLen n (mats.foldl (fun acc M => insertEchelon acc (flatten14 M)) basis)
+  | [], basis, _, hbasis => hbasis
+  | M :: rest, basis, hmats, hbasis => by
+    have hM : (flatten14 M).length = n := hmats M (List.mem_cons_self ..)
+    have hrest : ∀ N ∈ rest, (flatten14 N).length = n :=
+      fun N hN => hmats N (List.mem_cons_of_mem M hN)
+    have hnext : AllLen n (insertEchelon basis (flatten14 M)) :=
+      insertEchelon_allLen hbasis hM
+    exact foldl_insertEchelon_allLen n rest (insertEchelon basis (flatten14 M)) hrest hnext
+
+/-- Каждая строка, построенная `buildEchelon14 mats`, имеет длину ровно `196`. -/
+theorem buildEchelon14_allLen (mats : List Mat14) :
+    AllLen 196 (buildEchelon14 mats) := by
+  unfold buildEchelon14
+  apply foldl_insertEchelon_allLen 196 mats []
+  · intro M _
+    exact flatten14_length M
+  · intro _ hmem
+    cases hmem
+
+/-- Любой вектор из `InRatSpan basis` остаётся в `InRatSpan (insertEchelon basis v)`. -/
+theorem inRatSpan_insertEchelon {basis : List (Nat × List Int)} {v w : List Int}
+    (hw : InRatSpan basis w) :
+    InRatSpan (insertEchelon basis v) w := by
+  unfold insertEchelon
+  split
+  · exact hw
+  · exact inRatSpan_append_right hw
+
 end TwistedCliffordN4
+
