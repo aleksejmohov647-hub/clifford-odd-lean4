@@ -924,15 +924,20 @@ def checkCubicCrossCertified (t : Fin 4 × Fin 4 × Fin 4) : Bool :=
   let B := cubicCrossEchelon t
   isRowEchelonBasis B && (B.length == expectedCubicCrossRank t)
 
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 4000000 in
 theorem distinct_12_cubic_crossRank_certified_bool :
     ((nonDegenerateCubicTriples.filter isDistinctTriple).all
       checkCubicCrossCertified) = true := by
-  native_decide
+  decide
 
+set_option maxRecDepth 200000 in
+set_option maxHeartbeats 4000000 in
 theorem repeated_12_cubic_crossRank_certified_bool :
     ((nonDegenerateCubicTriples.filter (fun t => !isDistinctTriple t)).all
       checkCubicCrossCertified) = true := by
-  native_decide
+  decide
+
 
 /-- Сертифицированная дихотомия для всех 24 троек `(a, b, c)` (`b < c`):
     построенный список `cubicCrossEchelon t` удовлетворяет `isRowEchelonBasis`
