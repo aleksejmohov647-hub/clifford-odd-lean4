@@ -1131,19 +1131,33 @@ theorem reassocDefectTree_eq_coboundary3 (F : SignCochain) (A B C : ParenIdx) :
   rw [hgroup, evalSign_sq_one F A, evalSign_sq_one F B, evalSign_sq_one F C]
   simp only [Int.one_mul]
 
+def reassocDefect (F : SignCochain) (x y z : BasisIdx) : Int :=
+  (ParenIdx.node (.node (.leaf x) (.leaf y)) (.leaf z)).evalSign F *
+    (ParenIdx.node (.leaf x) (.node (.leaf y) (.leaf z))).evalSign F
+
+theorem reassocDefect_eq_coboundary3 (F : SignCochain) (x y z : BasisIdx) :
+    reassocDefect F x y z = coboundary3 F x y z :=
+  paren_reassoc_ratio_eq_coboundary3 F x y z
+
 theorem exists_neg_reassocDefect_of_not_assoc
     {F : SignCochain} (hnot : ¬ IsAssociativeTwist F) :
     ∃ x y z : BasisIdx, reassocDefect F x y z = -1 := by
-  rcases exists_nontrivial_reassocDefect_of_not_assoc hnot with ⟨x, y, z, hne⟩
-  refine ⟨x, y, z, ?_⟩
-  rw [reassocDefect_eq_coboundary3] at hne ⊢
-  unfold coboundary3 at hne ⊢
-  rcases F.pm_one x y with h1 | h1 <;>
-  rcases F.pm_one (xorIdx x y) z with h2 | h2 <;>
-  rcases F.pm_one y z with h3 | h3 <;>
-  rcases F.pm_one x (xorIdx y z) with h4 | h4 <;>
-  simp_all
+  by_cases h : ∃ x y z : BasisIdx, reassocDefect F x y z = -1
+  · exact h
+  · exfalso
+    apply hnot
+    intro x y z
+    have hne : coboundary3 F x y z ≠ -1 := by
+      intro hneg
+      apply h
+      refine ⟨x, y, z, ?_⟩
+      rw [reassocDefect_eq_coboundary3]
+      exact hneg
+    unfold coboundary3 at hne ⊢
+    rcases F.pm_one x y with h1 | h1 <;>
+    rcases F.pm_one (xorIdx x y) z with h2 | h2 <;>
+    rcases F.pm_one y z with h3 | h3 <;>
+    rcases F.pm_one x (xorIdx y z) with h4 | h4 <;>
+    simp_all
 
 end TwistedCliffordN4
-
-
