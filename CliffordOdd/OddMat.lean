@@ -1246,4 +1246,83 @@ theorem mem_inRatSpan :
       simp only [linCombAt, Int.zero_mul, Int.zero_add]
       exact hcomb col
 
+/-- Поэлементная целочисленная комбинация двух списков коэффициентов `a * c₁ + b * c₂`. -/
+def combineCoeffs (a : Int) (c₁ : List Int) (b : Int) (c₂ : List Int) : List Int :=
+  List.zipWith (fun x y => a * x + b * y) c₁ c₂
+
+theorem combineCoeffs_length :
+    ∀ (a : Int) (c₁ : List Int) (b : Int) (c₂ : List Int),
+      c₁.length = c₂.length →
+      (combineCoeffs a c₁ b c₂).length = c₁.length
+  | _, [], _, [], _ => rfl
+  | _, [], _, _ :: _, hlen => by cases hlen
+  | _, _ :: _, _, [], hlen => by cases hlen
+  | a, _ :: xs, b, _ :: ys, hlen => by
+    simp only [List.length_cons, Nat.succ.injEq] at hlen
+    simp only [combineCoeffs, List.zipWith_cons_cons, List.length_cons]
+    exact congrArg Nat.succ (combineCoeffs_length a xs b ys hlen)
+
+theorem linCombAt_combineCoeffs :
+    ∀ (a : Int) (c₁ : List Int) (b : Int) (c₂ : List Int)
+      (basis : List (Nat × List Int)) (col : Nat),
+      c₁.length = basis.length →
+      c₂.length = basis.length →
+      linCombAt (combineCoeffs a c₁ b c₂) basis col =
+        a * linCombAt c₁ basis col + b * linCombAt c₂ basis col
+  | _, [], _, [], [], _, _, _ => by
+    simp [combineCoeffs, linCombAt]
+  | _, [], _, _ :: _, [], _, _, h2 => by cases h2
+  | _, _ :: _, _, [], [], _, h1, _ => by cases h1
+  | _, _ :: _, _, _ :: _, [], _, h1, _ => by cases h1
+  | _, [], _, [], _ :: _, _, h1, _ => by cases h1
+  | _, [], _, _ :: _, _ :: _, _, h1, _ => by cases h1
+  | _, _ :: _, _, [], _ :: _, _, _, h2 => by cases h2
+  | a, x :: xs, b, y :: ys, (_, r) :: rest, col, h1, h2 => by
+    simp only [List.length_cons, Nat.succ.injEq] at h1 h2
+    have ih := linCombAt_combineCoeffs a xs b ys rest col h1 h2
+    simp only [combineCoeffs, List.zipWith_cons_cons, linCombAt]
+    rw [ih, Int.add_mul, Int.mul_assoc a x (vecAt r col), Int.mul_assoc b y (vecAt r col),
+      Int.mul_add a (x * vecAt r col) (linCombAt xs rest col),
+      Int.mul_add b (y * vecAt r col) (linCombAt ys rest col)]
+    ac_rfl
+
+private theorem int_mul_ne_zero {a b : Int} (ha : a ≠ 0) (hb : b ≠ 0) : a * b ≠ 0 := by
+  intro hm
+  rcases Int.mul_eq_zero.mp hm with h1 | h2
+  · exact ha h1
+  · exact hb h2
+
+/-- Перенос `InRatSpan` при ненулевом масштабировании `k * vecAt u col = vecAt v col` (`k ≠ 0`). -/
+theorem inRatSpan_of_rescale {basis : List (Nat × List Int)} {u v : List Int} {k : Int}
+    (hk : k ≠ 0)
+    (hscale : ∀ col : Nat, k * vecAt u col = vecAt v col)
+    (hv : InRatSpan basis v) :
+    InRatSpan basis u := by
+  rcases hv with ⟨s, coeffs, hs, hlen, hcomb⟩
+  refine ⟨s * k, coeffs, int_mul_ne_zero hs hk, hlen, ?_⟩
+  intro col
+  rw [Int.mul_assoc, hscale col]
+  exact hcomb col
+
+/-- Замкнутость `InRatSpan` относительно комбинации `α * vecAt v col + β * vecAt w col`
+    при ненулевом множителе `α ≠ 0` (алгебраическая форма шага `eliminateRow`). -/
+theorem inRatSpan_of_linComb {basis : List (Nat × List Int)} {u v w : List Int}
+    {α β : Int} (_hα : α ≠ 0)
+    (hrel : ∀ col : Nat, vecAt u col = α * vecAt v col + β * vecAt w col)
+    (hv : InRatSpan basis v) (hw : InRatSpan basis w) :
+    InRatSpan basis u := by
+  rcases hv with ⟨sv, cv, hsv, hlenv, hcombv⟩
+  rcases hw with ⟨sw, cw, hsw, hlenw, hcombw⟩
+  have hlen_eq : cv.length = cw.length := hlenv.trans hlenw.symm
+  refine ⟨sv * sw, combineCoeffs (sw * α) cv (sv * β) cw,
+    int_mul_ne_zero hsv hsw, ?_, ?_⟩
+  · rw [combineCoeffs_length _ _ _ _ hlen_eq, hlenv]
+  · intro col
+    rw [linCombAt_combineCoeffs (sw * α) cv (sv * β) cw basis col hlenv hlenw,
+      hrel col, Int.mul_add, ← hcombv col, ← hcombw col]
+    have hL : (sv * sw) * (α * vecAt v col) = (sw * α) * (sv * vecAt v col) := by ac_rfl
+    have hR : (sv * sw) * (β * vecAt w col) = (sv * β) * (sw * vecAt w col) := by ac_rfl
+    rw [hL, hR]
+
 end TwistedCliffordN4
+
