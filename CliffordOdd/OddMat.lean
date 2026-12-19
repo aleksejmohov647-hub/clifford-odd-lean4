@@ -1419,6 +1419,52 @@ theorem inRatSpan_insertEchelon {basis : List (Nat × List Int)} {v w : List Int
   | none => exact hw
   | some _ => exact inRatSpan_append_right hw
 
+private theorem inRatSpan_recover_from_elim {basis : List (Nat × List Int)} {u v w : List Int}
+    {α β : Int} (hα : α ≠ 0)
+    (hrel : ∀ col : Nat, vecAt u col = α * vecAt v col + β * vecAt w col)
+    (hu : InRatSpan basis u) (hw : InRatSpan basis w) :
+    InRatSpan basis v := by
+  rcases hu with ⟨su, cu, hsu, hlenu, hcombu⟩
+  rcases hw with ⟨sw, cw, hsw, hlenw, hcombw⟩
+  have hlen_eq : cu.length = cw.length := hlenu.trans hlenw.symm
+  refine ⟨su * sw * α, combineCoeffs sw cu (-(su * β)) cw,
+    int_mul_ne_zero (int_mul_ne_zero hsu hsw) hα, ?_, ?_⟩
+  · rw [combineCoeffs_length _ _ _ _ hlen_eq, hlenu]
+  · intro col
+    rw [linCombAt_combineCoeffs sw cu (-(su * β)) cw basis col hlenu hlenw,
+      ← hcombu col, ← hcombw col, hrel col]
+    rw [Int.mul_add su (α * vecAt v col) (β * vecAt w col),
+      Int.mul_add sw (su * (α * vecAt v col)) (su * (β * vecAt w col))]
+    have h1 : sw * (su * (α * vecAt v col)) = (su * sw * α) * vecAt v col := by ac_rfl
+    have h2 : sw * (su * (β * vecAt w col)) + (-(su * β)) * (sw * vecAt w col) = 0 := by
+      have ha : sw * (su * (β * vecAt w col)) = (su * β) * (sw * vecAt w col) := by ac_rfl
+      rw [ha, Int.neg_mul, ← Int.sub_eq_add_neg, Int.sub_self]
+    rw [h1, Int.add_assoc, h2, Int.add_zero]
+
+private theorem vecAt_eq_zero_of_firstPivot_none :
+    ∀ (v : List Int), firstPivot v = none → ∀ col : Nat, vecAt v col = 0
+  | [], _, _ => by
+    simp [vecAt]
+  | x :: xs, hfp, col => by
+    unfold firstPivot at hfp
+    cases hx : (x != 0) with
+    | true =>
+      simp [hx] at hfp
+    | false =>
+      simp only [hx, Bool.false_eq_true, ↓reduceIte, Option.map_eq_none_iff] at hfp
+      have hx0 : x = 0 := by
+        cases h : (x == 0) with
+        | true => exact beq_iff_eq.mp h
+        | false =>
+          have hne : (x != 0) = true := by simp [bne, h]
+          rw [hx] at hne
+          cases hne
+      cases col with
+      | zero =>
+        simp [vecAt, hx0]
+      | succ k =>
+        simpa [vecAt] using vecAt_eq_zero_of_firstPivot_none xs hfp k
+
 private def listGcdFrom (acc : Nat) : List Int → Nat
   | [] => acc
   | x :: xs => listGcdFrom (Nat.gcd acc x.natAbs) xs
@@ -1450,7 +1496,9 @@ private theorem primitiveVec_scale_vecAt (v : List Int) :
     ∃ k : Int, k ≠ 0 ∧ ∀ col : Nat, k * vecAt (primitiveVec v) col = vecAt v col := by
   unfold primitiveVec
   dsimp only
-  set g : Nat := v.foldl (fun acc x => Nat.gcd acc x.natAbs) 0
+  let g : Nat := v.foldl (fun acc x => Nat.gcd acc x.natAbs) 0
+  change ∃ k : Int, k ≠ 0 ∧
+    ∀ col : Nat, k * vecAt (if g ≤ 1 then v else v.map (fun x => x / Int.ofNat g)) col = vecAt v col
   by_cases hg : g ≤ 1
   · refine ⟨1, by decide, ?_⟩
     intro col
@@ -1481,7 +1529,6 @@ private theorem inRatSpan_primitiveVec_iff {basis : List (Nat × List Int)} {v :
     exact inRatSpan_of_linComb (α := k) (β := 0) hk
       (fun col => by rw [← hscale col, Int.zero_mul, Int.add_zero]) hp hp
   · exact inRatSpan_of_rescale hk hscale
-
 private theorem vecAt_zipWith_linear (α β : Int) :
     ∀ (b v : List Int) (col : Nat),
       b.length = v.length →
@@ -1628,4 +1675,3 @@ theorem mem_buildEchelon14_inRatSpan (mats : List Mat14) {M : Mat14} (hM : M ∈
   · exact hM
 
 end TwistedCliffordN4
-
