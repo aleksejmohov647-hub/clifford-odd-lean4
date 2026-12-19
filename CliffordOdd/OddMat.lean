@@ -1518,7 +1518,8 @@ private theorem primitiveVec_scale_vecAt (v : List Int) :
       have hdvd_nat : g ∣ x.natAbs := by
         have h := listGcdFrom_dvd_mem 0 v hmem
         rwa [← listGcdFrom_eq_foldl 0 v] at h
-      have hdvd : Int.ofNat g ∣ x := Int.ofNat_dvd.mpr hdvd_nat
+      have hdvd : Int.ofNat g ∣ x := Int.dvd_natAbs.mp (Int.ofNat_dvd.mpr hdvd_nat)
+
       simpa using Int.mul_ediv_cancel' hdvd
 
 private theorem inRatSpan_primitiveVec_iff {basis : List (Nat × List Int)} {v : List Int} :
