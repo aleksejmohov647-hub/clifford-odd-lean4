@@ -1691,68 +1691,6 @@ theorem mat14_map_not_hom_or_not_inj_of_reassocDefectTree_neg
       · exact heq
       · exact False.elim (hbad ⟨u, v, heq⟩)
 
-private theorem foldl_add_init {α : Type} (xs : List α) (f : α → Int) (init : Int) :
-    xs.foldl (fun acc t => acc + f t) init =
-      init + xs.foldl (fun acc t => acc + f t) 0 := by
-  induction xs generalizing init with
-  | nil => simp
-  | cons x xs ih =>
-    simp only [List.foldl_cons, Int.zero_add]
-    rw [ih (init + f x), ih (f x), Int.add_assoc]
-
-private theorem foldl_add_distrib {α : Type} (xs : List α) (f g : α → Int) :
-    xs.foldl (fun acc t => acc + (f t + g t)) 0 =
-      xs.foldl (fun acc t => acc + f t) 0 +
-      xs.foldl (fun acc t => acc + g t) 0 := by
-  induction xs with
-  | nil => simp
-  | cons x xs ih =>
-    simp only [List.foldl_cons, Int.zero_add]
-    rw [foldl_add_init xs (fun t => f t + g t) (f x + g x),
-      foldl_add_init xs f (f x),
-      foldl_add_init xs g (g x), ih]
-    ac_rfl
-
-private theorem foldl_mul_left {α : Type} (c : Int) (xs : List α) (f : α → Int) :
-    c * xs.foldl (fun acc t => acc + f t) 0 =
-      xs.foldl (fun acc t => acc + c * f t) 0 := by
-  induction xs with
-  | nil => simp
-  | cons x xs ih =>
-    simp only [List.foldl_cons, Int.zero_add]
-    rw [foldl_add_init xs f (f x),
-      foldl_add_init xs (fun t => c * f t) (c * f x),
-      Int.mul_add, ih]
-
-private theorem foldl_mul_right {α : Type} (c : Int) (xs : List α) (f : α → Int) :
-    xs.foldl (fun acc t => acc + f t) 0 * c =
-      xs.foldl (fun acc t => acc + f t * c) 0 := by
-  induction xs with
-  | nil => simp
-  | cons x xs ih =>
-    simp only [List.foldl_cons, Int.zero_add]
-    rw [foldl_add_init xs f (f x),
-      foldl_add_init xs (fun t => f t * c) (f x * c),
-      Int.add_mul, ih]
-
-private theorem foldl_swap {α β : Type} (xs : List α) (ys : List β) (h : α → β → Int) :
-    xs.foldl (fun acc x => acc + ys.foldl (fun acc2 y => acc2 + h x y) 0) 0 =
-      ys.foldl (fun acc2 y => acc2 + xs.foldl (fun acc x => acc + h x y) 0) 0 := by
-  induction xs with
-  | nil =>
-    simp only [List.foldl_nil]
-    induction ys with
-    | nil => rfl
-    | cons _ ys ihy =>
-      simp only [List.foldl_cons, Int.zero_add]
-      exact ihy
-  | cons x xs ihx =>
-    simp only [List.foldl_cons, Int.zero_add]
-    rw [foldl_add_init xs _ _, ihx, ← foldl_add_distrib]
-    congr 1
-    funext acc2 y
-    congr 1
-    rw [← foldl_add_init xs (fun x' => h x' y) (h x y)]
 
 
 end TwistedCliffordN4
