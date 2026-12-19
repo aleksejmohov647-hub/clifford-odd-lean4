@@ -1928,7 +1928,7 @@ theorem buildEchelon14_isRatBasis14 (mats : List Mat14)
   have hbasis : IsRatBasis14 mats (buildEchelon14 mats) := by
     refine ⟨buildEchelon14_allLen mats, buildEchelon14_span_iff mats, ?_⟩
     intro coeffs hlen hzero
-    exact isRowEchelonBasis_linearIndependent (buildEchelon14 mats) hech coeffs hlen hzero
+    exact isRowEchelonBasis_linearIndependent (buildEchelon14 mats) coeffs hech hlen hzero
   exact ⟨hbasis, fun _ hentry => isRatBasis14_no_zero_row hbasis hentry⟩
 
 /-- Конструктивная дизъюнкция для отображений `φ : SignedBasis → Mat14` в ассоциативное
