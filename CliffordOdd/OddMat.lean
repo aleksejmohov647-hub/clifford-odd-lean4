@@ -1160,4 +1160,70 @@ theorem exists_neg_reassocDefect_of_not_assoc
     rcases F.pm_one x (xorIdx y z) with h4 | h4 <;>
     simp_all
 
+/-- Конструктивный No-Go для произвольных поддеревьев `A, B, C : ParenIdx`:
+    если перестановка скобок `((A · B) · C) ↦ (A · (B · C))` даёт дефект `-1`,
+    ни один калибровочный образ `applyGauge s F` не вкладывается инъективно
+    в ассоциативную операцию `(α, mul)`. -/
+theorem no_injective_hom_of_reassocDefectTree_neg
+    (s : BasisGauge) {F : SignCochain} {A B C : ParenIdx}
+    (hdef : reassocDefectTree F A B C = -1)
+    {α : Type u} (mul : α → α → α)
+    (hassoc : ∀ a b c : α, mul (mul a b) c = mul a (mul b c))
+    (φ : SignedBasis → α)
+    (hhom : ∀ u v : SignedBasis,
+      φ (twistedBasisMul (applyGauge s F) u v) = mul (φ u) (φ v))
+    (hinj : ∀ u v : SignedBasis, φ u = φ v → u = v) : False := by
+  have hneg : coboundary3 F A.evalIdx B.evalIdx C.evalIdx = -1 := by
+    rw [← reassocDefectTree_eq_coboundary3]
+    exact hdef
+  exact no_injective_hom_of_coboundary3_neg s hneg mul hassoc φ hhom hinj
+
+private theorem linCombAt_append_zeros :
+    ∀ (coeffs : List Int) (basis extra : List (Nat × List Int)) (col : Nat),
+      coeffs.length = basis.length →
+      linCombAt (coeffs ++ List.replicate extra.length (0 : Int)) (basis ++ extra) col =
+        linCombAt coeffs basis col
+  | [], [], extra, col, _ => by
+    simp only [List.nil_append]
+    exact linCombAt_zero_coeffs extra col
+  | [], _ :: _, _, _, hlen => by
+    cases hlen
+  | _ :: _, [], _, _, hlen => by
+    cases hlen
+  | _ :: cs, (_, _) :: rest, extra, col, hlen => by
+    simp only [List.length_cons, Nat.succ.injEq] at hlen
+    simp only [List.cons_append, linCombAt]
+    rw [linCombAt_append_zeros cs rest extra col hlen]
+
+/-- Монотонность `InRatSpan` при дописывании новых строк справа (`basis ++ extra`),
+    соответствующая шагу `basis ++ [(p, reduced)]` в `insertEchelon`. -/
+theorem inRatSpan_append_right
+    {basis extra : List (Nat × List Int)} {v : List Int}
+    (hv : InRatSpan basis v) :
+    InRatSpan (basis ++ extra) v := by
+  rcases hv with ⟨s, coeffs, hs, hlen, hcomb⟩
+  refine ⟨s, coeffs ++ List.replicate extra.length 0, hs, ?_, ?_⟩
+  · simp [hlen]
+  · intro col
+    rw [linCombAt_append_zeros coeffs basis extra col hlen]
+    exact hcomb col
+
+/-- Каждая строка `entry` из `basis` принадлежит `InRatSpan basis` с масштабом `s = 1`. -/
+theorem mem_inRatSpan :
+    ∀ {basis : List (Nat × List Int)} {entry : Nat × List Int},
+      entry ∈ basis → InRatSpan basis entry.2
+  | [], _, hmem => by
+    cases hmem
+  | (_, _) :: rest, entry, hmem => by
+    rcases List.mem_cons.mp hmem with rfl | htail
+    · refine ⟨1, 1 :: List.replicate rest.length 0, by decide, by simp, ?_⟩
+      intro col
+      simp only [linCombAt, Int.one_mul, linCombAt_zero_coeffs, Int.add_zero]
+    · rcases mem_inRatSpan htail with ⟨s, coeffs, hs, hlen, hcomb⟩
+      refine ⟨s, 0 :: coeffs, hs, by simp [hlen], ?_⟩
+      intro col
+      simp only [linCombAt, Int.zero_mul, Int.zero_add]
+      exact hcomb col
+
 end TwistedCliffordN4
+
