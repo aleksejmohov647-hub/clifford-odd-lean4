@@ -2429,17 +2429,17 @@ theorem coboundaryBit_gen_eq_support (a b c p q v : Nat) :
     coboundaryBit a b c (eMask p) v (eMask q) = defectSupport a b c p q v := by
   unfold coboundaryBit cubicBit defectSupport
   by_cases hbc : b < c
-  · simp only [hbc, decide_true, Bool.true_and]
-    rw [bitOf_xor, bitOf_xor,
-        bitOf_eMask, bitOf_eMask, bitOf_eMask, bitOf_eMask, bitOf_eMask]
+  · simp only [hbc, decide_true, Bool.true_and, bitOf_xor, bitOf_eMask]
     have hnotboth : ¬ ((q == b) = true ∧ (q == c) = true) := by
       rintro ⟨h1, h2⟩
       have hb : q = b := beq_iff_eq.mp h1
       have hc : q = c := beq_iff_eq.mp h2
       omega
     cases hpa : (p == a) <;> cases hqb : (q == b) <;> cases hqc : (q == c) <;>
-    cases hvb : bitOf v b <;> cases hvc : bitOf v c <;>
-    first | exact absurd ⟨hqb, hqc⟩ hnotboth | rfl
+    cases hva : bitOf v a <;> cases hvb : bitOf v b <;> cases hvc : bitOf v c <;>
+    first
+      | exact absurd ⟨hqb, hqc⟩ hnotboth
+      | (simp only [hpa, hqb, hqc, hva, hvb, hvc]; rfl)
   · simp [hbc]
 
 /-- Мост между знаком `cubicBasis` и булевым индикатором `cubicBit`. -/
@@ -2448,15 +2448,18 @@ theorem cubicBasis_val_eq_bit (a b c : Fin 4) (x y : BasisIdx) :
       if cubicBit a.val b.val c.val x.val y.val then -1 else 1 := by
   unfold cubicBasis cubicBit bitOf
   dsimp only
-  simp only [beq_iff_eq]
+  by_cases hbc : b.val < c.val <;>
+  by_cases hxa : ((x.val >>> a.val) &&& 1) = 1 <;>
+  by_cases hyb : ((y.val >>> b.val) &&& 1) = 1 <;>
+  by_cases hyc : ((y.val >>> c.val) &&& 1) = 1 <;>
+  simp [hbc, hxa, hyb, hyc]
 
 private theorem xorIdx_val_fin16 (x y : BasisIdx) :
     (xorIdx x y).val = x.val ^^^ y.val := by
-  revert x y
-  decide
+  revert x y; decide
 
 private theorem genIdx_val_fin4 (k : Fin 4) : (genIdx k).val = eMask k.val := by
-  fin_cases k <;> rfl
+  revert k; decide
 
 private theorem sign_bool_mul (u v : Bool) :
     (if u then (-1 : Int) else 1) * (if v then (-1 : Int) else 1) =
@@ -2473,7 +2476,7 @@ theorem coboundary3_cubicBasis_gen_eq_neg_one_iff
       cubicBasis_val_eq_bit, cubicBasis_val_eq_bit,
       xorIdx_val_fin16, xorIdx_val_fin16,
       genIdx_val_fin4 p, genIdx_val_fin4 q,
-      sign_bool_mul, sign_bool_mul, sign_bool_mul]
+      sign_bool_mul, sign_bool_mul, sign_bool_mul, Bool.xor_assoc]
   change (if coboundaryBit a.val b.val c.val (eMask p.val) v.val (eMask q.val)
           then (-1 : Int) else 1) = -1 ↔ _
   rw [coboundaryBit_gen_eq_support]
