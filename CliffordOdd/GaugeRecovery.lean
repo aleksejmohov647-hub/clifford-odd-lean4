@@ -57,5 +57,37 @@ theorem coboundary3_applyGauge {n : Nat} (s : SignGauge n) (F : SignCochain n)
       pm_sq_one (s.pm_one (xorIdx x (xorIdx y z)))]
   simp only [Int.mul_one]
 
+-- === PART 2: инвариантность позиций ±2 и восстановление coboundary3 ===
+theorem pm_two_iff_applyGauge {n : Nat} (s : SignGauge n) (F : SignCochain n)
+    (a b : Fin n) (i j : WorkIdx n) :
+    (matComm (compressedL (applyGauge s F) a)
+             (compressedR (applyGauge s F) b) i j = 2 ∨
+     matComm (compressedL (applyGauge s F) a)
+             (compressedR (applyGauge s F) b) i j = -2) ↔
+    (matComm (compressedL F a) (compressedR F b) i j = 2 ∨
+     matComm (compressedL F a) (compressedR F b) i j = -2) := by
+  rw [matComm_LR_pm_two_iff_interior_defect,
+      matComm_LR_pm_two_iff_interior_defect,
+      coboundary3_applyGauge]
+
+def recoverDefect (v : Int) : Int :=
+  if v = 0 then 1 else -1
+
+theorem recoverDefect_eq_coboundary3 {n : Nat} (F : SignCochain n)
+    (a b : Fin n) (i j : WorkIdx n)
+    (hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i)
+    (hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true)
+    (hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true) :
+    recoverDefect (matComm (compressedL F a) (compressedR F b) i j) =
+      coboundary3 F (genIdx a) (embedWork j) (genIdx b) := by
+  rw [matComm_LR_interior_entry F a b i j hL hR, if_pos hi]
+  unfold recoverDefect
+  rcases coboundary3_pm_one F (genIdx a) (embedWork j) (genIdx b) with hd | hd
+  · rw [hd, Int.sub_self, Int.mul_zero, if_pos rfl]
+  · rw [hd]
+    rcases pm_mul (F.pm_one (embedWork j) (genIdx b))
+      (F.pm_one (genIdx a) (xorIdx (embedWork j) (genIdx b))) with hu | hu <;>
+      rw [hu] <;> decide
+
 end CliffordGaugeRecovery
--- === КОНЕЦ PART 1 ===
+-- === КОНЕЦ PART 2 ===
