@@ -48,6 +48,4 @@ Frozen computational prototype for n = 4 (Fin 16 basis, Fin 14 working subspace)
 
 Build
 
-bash
 lake build --wfail
-Используйте код с осторожностью.
