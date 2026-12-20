@@ -426,6 +426,53 @@ theorem cubic_comm_pm_two_iff_defectSupport {n : Nat}
       a.val b.val c.val p.val q.val (embedWork j).val
   rw [hdef]
 -- === КОНЕЦ PART 8 ===
+-- === PART 9: зануление ±2 вне носителя и закон кратности 4 ===
+theorem cubic_comm_no_pm_two_of_support_false {n : Nat}
+    (a b c p q : Fin n) (i j : WorkIdx n)
+    (hsupp : p.val ≠ a.val ∨ (q.val ≠ b.val ∧ q.val ≠ c.val)) :
+    ¬ (matComm (compressedL (cubicCochain a b c) p)
+               (compressedR (cubicCochain a b c) q) i j = 2 ∨
+       matComm (compressedL (cubicCochain a b c) p)
+               (compressedR (cubicCochain a b c) q) i j = -2) := by
+  intro htwo
+  rcases (cubic_comm_pm_two_iff_defectSupport a b c p q i j).mp htwo with ⟨_, _, _, hd⟩
+  unfold CubicSupport.defectSupport at hd
+  rcases hsupp with hpa | ⟨hqb, hqc⟩
+  · have hpf : (p.val == a.val) = false := beq_false_of_ne hpa
+    simp [hpf] at hd
+  · have hqbf : (q.val == b.val) = false := beq_false_of_ne hqb
+    have hqcf : (q.val == c.val) = false := beq_false_of_ne hqc
+    simp [hqbf, hqcf] at hd
+
+private theorem sumFin_four_mul (m : Nat) (f : Fin m → Int) :
+    sumFin m (fun t => (4 : Int) * f t) = 4 * sumFin m f := by
+  have hfold : ∀ (l : List (Fin m)) (acc : Int),
+      l.foldl (fun s t => s + (4 : Int) * f t) (4 * acc) =
+        4 * l.foldl (fun s t => s + f t) acc := by
+    intro l
+    induction l with
+    | nil => intro acc; rfl
+    | cons x xs ih =>
+      intro acc
+      simp only [List.foldl_cons, ← Int.mul_add]
+      exact ih (acc + f x)
+  unfold sumFin
+  have h0 := hfold (List.finRange m) 0
+  rw [Int.mul_zero] at h0
+  exact h0
+
+theorem matComm_two_two_eq_four {n : Nat} (A B : WorkMat n) (i j : WorkIdx n) :
+    matComm (fun r c => 2 * A r c) (fun r c => 2 * B r c) i j =
+      4 * matComm A B i j := by
+  unfold matComm matMul
+  have hterm : ∀ (X Y : WorkMat n) (t : WorkIdx n),
+      (2 * X i t) * (2 * Y t j) = 4 * (X i t * Y t j) := by
+    intro X Y t
+    calc (2 * X i t) * (2 * Y t j)
+        = (2 * 2) * (X i t * Y t j) := by ac_rfl
+      _ = 4 * (X i t * Y t j) := rfl
+  simp only [hterm, sumFin_four_mul, ← Int.mul_sub]
+-- === КОНЕЦ PART 9 ===
 end CliffordGeneralParity
 
 
