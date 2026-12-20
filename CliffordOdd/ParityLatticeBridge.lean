@@ -77,4 +77,31 @@ theorem matCommRec_pow_two {N : Nat} (a b : Nat) (A B : IntMat N) :
       matScaleN ((2 : Int) ^ (a + b)) (matCommRec A B) := by
   rw [matCommRec_scale_both, two_pow_mul]
 -- === КОНЕЦ PART 2 ===
+-- === PART 3: случай 2 × 2 = 4 и перенос кратности 2^k вдоль цепочки ===
+theorem matCommRec_two_two_eq_four {N : Nat} (A B : IntMat N) :
+    matCommRec (matScaleN 2 A) (matScaleN 2 B) = matScaleN 4 (matCommRec A B) := by
+  rw [matCommRec_scale_both]
+  rfl
+
+theorem matCommRec_pow_two_left {N : Nat} (a : Nat) (A B : IntMat N) :
+    matCommRec (matScaleN ((2 : Int) ^ a) A) B =
+      matScaleN ((2 : Int) ^ a) (matCommRec A B) := by
+  have h := matCommRec_pow_two a 0 A B
+  have hone : matScaleN ((2 : Int) ^ 0) B = B := by
+    funext r c
+    dsimp only [matScaleN]
+    rw [Int.pow_zero, Int.one_mul]
+  rw [hone, Nat.add_zero] at h
+  exact h
+
+theorem matCommRec_four_left {N : Nat} (A B : IntMat N) :
+    matCommRec (matScaleN 4 A) B = matScaleN 4 (matCommRec A B) := by
+  have h := matCommRec_scale_both 4 1 A B
+  have hone : matScaleN 1 B = B := by
+    funext r c
+    dsimp only [matScaleN]
+    exact Int.one_mul (B r c)
+  rw [hone, Int.mul_one] at h
+  exact h
+-- === КОНЕЦ PART 3 ===
 end ParityLatticeBridge
