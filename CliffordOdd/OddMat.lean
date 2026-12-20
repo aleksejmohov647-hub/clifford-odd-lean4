@@ -2401,7 +2401,7 @@ def defectSupport (a b c p q v : Nat) : Bool :=
 
 theorem bitOf_eq_testBit (x k : Nat) : bitOf x k = x.testBit k := by
   dsimp only [bitOf]
-  rw [Nat.testBit, Nat.and_comm]
+  rw [Nat.testBit, Nat.and_comm 1 (x >>> k)]
   have hle : ((x >>> k) &&& 1) ≤ 1 := Nat.and_le_right
   by_cases h1 : ((x >>> k) &&& 1) = 1
   · rw [h1]; rfl
