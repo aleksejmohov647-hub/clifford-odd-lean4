@@ -2047,7 +2047,7 @@ theorem matMul_LR_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
       else 0 := by
   cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) with
   | false =>
-    simp only [Bool.false_and, ↓reduceIte]
+    simp only [Bool.false_and]
     exact sum14_zero _ fun t => by simp [compressedR, no_embedWork_of_false hR t]
   | true =>
     rcases (inWorkMask_eq_true_iff _).mp hR with ⟨tR, htR⟩
@@ -2058,7 +2058,7 @@ theorem matMul_LR_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
       · simp [hi, beq_false_of_ne hi]
     · exact fun t hne => by
         simp [compressedR, fun heq : xorIdx (embedWork j) (genIdx b) = embedWork t =>
-          hne (embedWork_inj (heq.symm.trans htR))]
+          hne (embedWork_inj (heq.symm.trans htR.symm))]
 
 /-- Полная формула элемента `matMul (compressedR F b) (compressedL F a) i j`. -/
 theorem matMul_RL_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
@@ -2069,7 +2069,7 @@ theorem matMul_RL_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
       else 0 := by
   cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) with
   | false =>
-    simp only [Bool.false_and, ↓reduceIte]
+    simp only [Bool.false_and]
     exact sum14_zero _ fun t => by simp [compressedL, no_embedWork_of_false hL t]
   | true =>
     rcases (inWorkMask_eq_true_iff _).mp hL with ⟨tL, htL⟩
@@ -2080,8 +2080,7 @@ theorem matMul_RL_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
       · simp [hi, beq_false_of_ne hi]
     · exact fun t hne => by
         simp [compressedL, fun heq : xorIdx (genIdx a) (embedWork j) = embedWork t =>
-          hne (embedWork_inj (heq.symm.trans htL))]
+          hne (embedWork_inj (heq.symm.trans htL.symm))]
 
 -- === КОНЕЦ PART 10b (файл CliffordOdd/OddMat.lean) ===
 end TwistedCliffordN4
-
