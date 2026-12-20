@@ -2152,4 +2152,65 @@ theorem matComm_LR_interior_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx
   · rw [ite_eq_right hi, ite_eq_right hi]
 
 -- === КОНЕЦ PART 10c (файл CliffordOdd/OddMat.lean) ===
+
+-- === PART 10d: КРИТЕРИИ ДЕФЕКТА ∂F = ±1 И КАЛИБРОВОЧНАЯ ИНВАРИАНТНОСТЬ ===
+
+private theorem coboundary3_pm_one (F : SignCochain) (x y z : BasisIdx) :
+    coboundary3 F x y z = 1 ∨ coboundary3 F x y z = -1 := by
+  unfold coboundary3
+  rcases F.pm_one x y with h1 | h1 <;>
+  rcases F.pm_one (xorIdx x y) z with h2 | h2 <;>
+  rcases F.pm_one y z with h3 | h3 <;>
+  rcases F.pm_one x (xorIdx y z) with h4 | h4 <;>
+  rw [h1, h2, h3, h4] <;> decide
+
+private theorem pm_mul_eq_zero_iff {u z : Int} (hu : u = 1 ∨ u = -1) :
+    u * z = 0 ↔ z = 0 := by
+  rcases hu with rfl | rfl <;> omega
+
+/-- При ассоциативном твисте (`∂F ≡ 1`) коммутатор `[L_a, R_b]` внутри `W` равен `0`. -/
+theorem matComm_LR_interior_zero_of_assoc {F : SignCochain}
+    (hassoc : IsAssociativeTwist F) (a b : Fin 4) (i j : WorkIdx)
+    (hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true)
+    (hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true) :
+    matComm (compressedL F a) (compressedR F b) i j = 0 := by
+  rw [matComm_LR_interior_entry F a b i j hL hR,
+      hassoc (genIdx a) (embedWork j) (genIdx b), Int.sub_self, Int.mul_zero, ite_self]
+
+/-- При дефекте `∂F = -1` внутренний элемент `[L_a, R_b] i j` равен `2` или `-2` (и не `0`). -/
+theorem matComm_LR_interior_pm_two_of_defect {F : SignCochain} (a b : Fin 4) (i j : WorkIdx)
+    (hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true)
+    (hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true)
+    (hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i)
+    (hdef : coboundary3 F (genIdx a) (embedWork j) (genIdx b) = -1) :
+    matComm (compressedL F a) (compressedR F b) i j = 2 ∨
+      matComm (compressedL F a) (compressedR F b) i j = -2 := by
+  rw [matComm_LR_interior_entry F a b i j hL hR, ite_eq_left hi, hdef]
+  rcases F.pm_one (embedWork j) (genIdx b) with h1 | h1 <;>
+  rcases F.pm_one (genIdx a) (xorIdx (embedWork j) (genIdx b)) with h2 | h2 <;>
+  rw [h1, h2] <;> decide
+
+/-- Калибровочная инвариантность внутреннего носителя `[L_a, R_b]` относительно `BasisGauge`. -/
+theorem matComm_LR_interior_eq_zero_applyGauge_iff (s : BasisGauge) (F : SignCochain)
+    (a b : Fin 4) (i j : WorkIdx)
+    (hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true)
+    (hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true) :
+    matComm (compressedL (applyGauge s F) a) (compressedR (applyGauge s F) b) i j = 0 ↔
+      matComm (compressedL F a) (compressedR F b) i j = 0 := by
+  rw [matComm_LR_interior_entry (applyGauge s F) a b i j hL hR,
+      matComm_LR_interior_entry F a b i j hL hR,
+      coboundary3_applyGauge s F (genIdx a) (embedWork j) (genIdx b)]
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · rw [ite_eq_left hi, ite_eq_left hi]
+    have hG : ∀ G : SignCochain,
+        G.val (embedWork j) (genIdx b) * G.val (genIdx a) (xorIdx (embedWork j) (genIdx b)) = 1 ∨
+        G.val (embedWork j) (genIdx b) * G.val (genIdx a) (xorIdx (embedWork j) (genIdx b)) = -1 :=
+      fun G => by
+        rcases G.pm_one (embedWork j) (genIdx b) with h1 | h1 <;>
+        rcases G.pm_one (genIdx a) (xorIdx (embedWork j) (genIdx b)) with h2 | h2 <;>
+        rw [h1, h2] <;> decide
+    exact (pm_mul_eq_zero_iff (hG (applyGauge s F))).trans (pm_mul_eq_zero_iff (hG F)).symm
+  · rw [ite_eq_right hi, ite_eq_right hi]
+
+-- === КОНЕЦ PART 10d (файл CliffordOdd/OddMat.lean) ===
 end TwistedCliffordN4
