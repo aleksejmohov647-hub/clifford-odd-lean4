@@ -2090,3 +2090,66 @@ theorem matMul_RL_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
 
 -- === КОНЕЦ PART 10b (файл CliffordOdd/OddMat.lean) ===
 end TwistedCliffordN4
+-- === PART 10c: ГЛОБАЛЬНАЯ ФОРМУЛА КОММУТАТОРА [L_a, R_b] И ДЕФЕКТ ∂F ===
+
+private theorem pm_sq_one {z : Int} (hz : z = 1 ∨ z = -1) : z * z = 1 := by
+  rcases hz with rfl | rfl <;> rfl
+
+/-- Глобальная формула `[compressedL F a, compressedR F b] i j` на всём `W × W`. -/
+theorem matComm_LR_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
+    matComm (compressedL F a) (compressedR F b) i j =
+      if xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+        (if inWorkMask (xorIdx (embedWork j) (genIdx b)) then (1 : Int) else 0) *
+          (F.val (embedWork j) (genIdx b) *
+            F.val (genIdx a) (xorIdx (embedWork j) (genIdx b))) -
+        (if inWorkMask (xorIdx (genIdx a) (embedWork j)) then (1 : Int) else 0) *
+          (F.val (genIdx a) (embedWork j) *
+            F.val (xorIdx (genIdx a) (embedWork j)) (genIdx b))
+      else 0 := by
+  unfold matComm
+  rw [matMul_LR_entry F a b i j, matMul_RL_entry F a b i j,
+      ← xorIdx_assoc (genIdx a) (embedWork j) (genIdx b)]
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · rw [ite_eq_left hi]
+    simp only [beq_iff_eq.mpr hi, Bool.and_true]
+    cases inWorkMask (xorIdx (embedWork j) (genIdx b)) <;>
+    cases inWorkMask (xorIdx (genIdx a) (embedWork j))
+    · simp only [Bool.false_eq_true, ↓reduceIte, Int.zero_mul, Int.sub_self]
+    · simp only [Bool.false_eq_true, ↓reduceIte, Int.zero_mul, Int.one_mul, Int.zero_sub]
+    · simp only [Bool.false_eq_true, ↓reduceIte, Int.one_mul, Int.zero_mul, Int.sub_zero]
+    · simp only [↓reduceIte, Int.one_mul]
+  · rw [ite_eq_right hi]
+    simp only [beq_false_of_ne hi, Bool.and_false, Bool.false_eq_true, ↓reduceIte, Int.sub_self]
+
+/-- Во внутренней области `W` элемент `[L_a, R_b] i j` факторизуется через `1 - ∂F`. -/
+theorem matComm_LR_interior_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx)
+    (hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true)
+    (hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true) :
+    matComm (compressedL F a) (compressedR F b) i j =
+      if xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+        (F.val (embedWork j) (genIdx b) *
+          F.val (genIdx a) (xorIdx (embedWork j) (genIdx b))) *
+          (1 - coboundary3 F (genIdx a) (embedWork j) (genIdx b))
+      else 0 := by
+  rw [matComm_LR_entry F a b i j, hL, hR]
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · rw [ite_eq_left hi, ite_eq_left hi]
+    simp only [↓reduceIte, Int.one_mul, coboundary3, Int.mul_sub, Int.mul_one]
+    have h1 := pm_sq_one (F.pm_one (embedWork j) (genIdx b))
+    have h2 := pm_sq_one (F.pm_one (genIdx a) (xorIdx (embedWork j) (genIdx b)))
+    symm
+    have hfact :
+        (F.val (embedWork j) (genIdx b) * F.val (genIdx a) (xorIdx (embedWork j) (genIdx b))) *
+        (F.val (genIdx a) (embedWork j) * F.val (xorIdx (genIdx a) (embedWork j)) (genIdx b) *
+          F.val (embedWork j) (genIdx b) * F.val (genIdx a) (xorIdx (embedWork j) (genIdx b))) =
+        F.val (genIdx a) (embedWork j) * F.val (xorIdx (genIdx a) (embedWork j)) (genIdx b) := by
+      calc _ = (F.val (genIdx a) (embedWork j) * F.val (xorIdx (genIdx a) (embedWork j)) (genIdx b)) *
+               ((F.val (embedWork j) (genIdx b) * F.val (embedWork j) (genIdx b)) *
+                (F.val (genIdx a) (xorIdx (embedWork j) (genIdx b)) *
+                 F.val (genIdx a) (xorIdx (embedWork j) (genIdx b)))) := by ac_rfl
+        _ = _ := by rw [h1, h2, Int.mul_one, Int.mul_one]
+    rw [hfact]
+  · rw [ite_eq_right hi, ite_eq_right hi]
+
+-- === КОНЕЦ PART 10c (файл CliffordOdd/OddMat.lean) ===
+end TwistedCliffordN4
