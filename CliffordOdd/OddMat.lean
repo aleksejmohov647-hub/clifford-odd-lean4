@@ -2269,5 +2269,55 @@ theorem matComm_LR_single_boundary_odd (F : SignCochain) (a b : Fin 4) (i j : Wo
   · exact absurd (hL.trans hR.symm) hbd
 
 -- === КОНЕЦ PART 11a (файл CliffordOdd/OddMat.lean) ===
+-- === PART 11b: ЧЁТНОСТЬ ВО ВНУТРЕННЕЙ ОБЛАСТИ И СПЕКТР {0, ±1, ±2} ===
+
+private theorem coboundary3_pm_11b (F : SignCochain) (x y z : BasisIdx) :
+    coboundary3 F x y z = 1 ∨ coboundary3 F x y z = -1 := by
+  unfold coboundary3
+  exact pm_mul_pm (pm_mul_pm (pm_mul_pm (F.pm_one x y) (F.pm_one (xorIdx x y) z))
+    (F.pm_one y z)) (F.pm_one x (xorIdx y z))
+
+/-- Во внутренней области (`e_a ⊕ v, v ⊕ e_b ∈ W`) модуль `[L_a, R_b] i j` всегда чётен. -/
+theorem matComm_LR_interior_even (F : SignCochain) (a b : Fin 4) (i j : WorkIdx)
+    (hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true)
+    (hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true) :
+    (matComm (compressedL F a) (compressedR F b) i j).natAbs % 2 = 0 := by
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · rcases coboundary3_pm_11b F (genIdx a) (embedWork j) (genIdx b) with hd | hd
+    · rw [matComm_LR_interior_entry F a b i j hL hR, ite_eq_left hi, hd,
+          Int.sub_self, Int.mul_zero]
+      rfl
+    · rcases matComm_LR_interior_pm_two_of_defect a b i j hL hR hi hd with h | h <;>
+        rw [h] <;> rfl
+  · rw [matComm_LR_interior_entry F a b i j hL hR, ite_eq_right hi]
+    rfl
+
+/-- Полный спектр значений: любой элемент `[L_a, R_b] i j` лежит в `{0, 1, -1, 2, -2}`. -/
+theorem matComm_LR_entry_spectrum (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
+    let v := matComm (compressedL F a) (compressedR F b) i j
+    v = 0 ∨ v = 1 ∨ v = -1 ∨ v = 2 ∨ v = -2 := by
+  dsimp only
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) <;>
+    cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b))
+    · exact Or.inl (matComm_LR_double_boundary_zero F a b i j hL hR)
+    · rcases matComm_LR_left_boundary_pm_one F a b i j hL hR hi with h | h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr (Or.inl h))
+    · rcases matComm_LR_right_boundary_pm_one F a b i j hL hR hi with h | h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr (Or.inl h))
+    · rcases coboundary3_pm_11b F (genIdx a) (embedWork j) (genIdx b) with hd | hd
+      · left
+        rw [matComm_LR_interior_entry F a b i j hL hR, ite_eq_left hi, hd,
+            Int.sub_self, Int.mul_zero]
+      · rcases matComm_LR_interior_pm_two_of_defect a b i j hL hR hi hd with h | h
+        · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr h)))
+  · left
+    rw [matComm_LR_entry F a b i j, ite_eq_right hi]
+
+-- === КОНЕЦ PART 11b (файл CliffordOdd/OddMat.lean) ===
 end TwistedCliffordN4
+
 
