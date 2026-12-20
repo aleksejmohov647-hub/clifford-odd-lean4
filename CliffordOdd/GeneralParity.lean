@@ -158,6 +158,62 @@ theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkI
       dsimp only [compressedR]
       rw [if_neg hneq, Int.mul_zero]
 -- === КОНЕЦ PART 3 ===
+-- === PART 4: matMul_RL_entry и matComm_LR_entry ===
+theorem matMul_RL_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
+    matMul (compressedR F b) (compressedL F a) i j =
+      if inWorkMask (xorIdx (genIdx a) (embedWork j)) &&
+         (xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) == embedWork i) then
+        F.val (genIdx a) (embedWork j) * F.val (xorIdx (genIdx a) (embedWork j)) (genIdx b)
+      else 0 := by
+  unfold matMul
+  cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) with
+  | false =>
+    simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+    refine sumFin_zero _ _ fun t => ?_
+    dsimp only [compressedL]
+    rw [if_neg (ne_embedWork_of_inWorkMask_false hL t), Int.mul_zero]
+  | true =>
+    rcases (inWorkMask_eq_true_iff _).mp hL with ⟨tL, htL⟩
+    rw [sumFin_single _ _ tL]
+    · dsimp only [compressedR, compressedL]
+      rw [if_pos htL.symm, htL]
+      simp only [Bool.true_and, beq_iff_eq]
+      by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+      · rw [if_pos hi, if_pos hi]
+        exact Int.mul_comm _ _
+      · rw [if_neg hi, if_neg hi, Int.zero_mul]
+    · intro t hne
+      have hneq : xorIdx (genIdx a) (embedWork j) ≠ embedWork t :=
+        fun heq => hne (embedWork_inj (htL.trans heq)).symm
+      dsimp only [compressedL]
+      rw [if_neg hneq, Int.mul_zero]
+
+theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
+    matComm (compressedL F a) (compressedR F b) i j =
+      if xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+        (if inWorkMask (xorIdx (embedWork j) (genIdx b)) then (1 : Int) else 0) *
+          (F.val (embedWork j) (genIdx b) *
+            F.val (genIdx a) (xorIdx (embedWork j) (genIdx b))) -
+        (if inWorkMask (xorIdx (genIdx a) (embedWork j)) then (1 : Int) else 0) *
+          (F.val (genIdx a) (embedWork j) *
+            F.val (xorIdx (genIdx a) (embedWork j)) (genIdx b))
+      else 0 := by
+  unfold matComm
+  rw [matMul_LR_entry F a b i j, matMul_RL_entry F a b i j,
+      ← xorIdx_assoc (genIdx a) (embedWork j) (genIdx b)]
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · rw [if_pos hi]
+    simp only [beq_iff_eq.mpr hi, Bool.and_true]
+    cases inWorkMask (xorIdx (embedWork j) (genIdx b)) <;>
+    cases inWorkMask (xorIdx (genIdx a) (embedWork j))
+    · simp only [Bool.false_eq_true, ↓reduceIte, Int.zero_mul, Int.sub_self]
+    · simp only [Bool.false_eq_true, ↓reduceIte, Int.zero_mul, Int.one_mul, Int.zero_sub]
+    · simp only [Bool.false_eq_true, ↓reduceIte, Int.one_mul, Int.zero_mul, Int.sub_zero]
+    · simp only [↓reduceIte, Int.one_mul]
+  · rw [if_neg hi]
+    simp only [beq_iff_eq, hi, ↓reduceIte, Bool.and_false, Bool.false_eq_true, Int.sub_self]
+-- === КОНЕЦ PART 4 ===
 end CliffordGeneralParity
+
 
 
