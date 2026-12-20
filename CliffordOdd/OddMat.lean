@@ -2374,4 +2374,51 @@ theorem matComm_LR_pm_two_iff_interior_defect (F : SignCochain) (a b : Fin 4) (i
     rcases htwo with h | h <;> cases h
 
 -- === КОНЕЦ PART 11c (файл CliffordOdd/OddMat.lean) ===
+-- === PART 12a: ПОБИТОВЫЙ НОСИТЕЛЬ ДЕФЕКТА КУБИЧЕСКОЙ КОЦЕПИ ===
+namespace CubicSupport
+
+/-- Бит `k` натурального числа `x` как `Bool`. -/
+def bitOf (x k : Nat) : Bool :=
+  ((x >>> k) &&& 1) == 1
+
+/-- Базисный вектор `e_p = 2^p`. -/
+def eMask (p : Nat) : Nat :=
+  1 <<< p
+
+/-- Булев индикатор кубической 2-коцепи `D_{a,b,c}(x, y) = (-1)^{x_a y_b y_c}` (`b < c`). -/
+def cubicBit (a b c x y : Nat) : Bool :=
+  decide (b < c) && bitOf x a && bitOf y b && bitOf y c
+
+/-- Булева 3-кограница (XOR четырёх значений коцепи). -/
+def coboundaryBit (a b c x y z : Nat) : Bool :=
+  xor (xor (cubicBit a b c x y) (cubicBit a b c (x ^^^ y) z))
+      (xor (cubicBit a b c y z) (cubicBit a b c x (y ^^^ z)))
+
+/-- Точный носитель дефекта на паре генераторов `(e_p, e_q)` и векторе `v`. -/
+def defectSupport (a b c p q v : Nat) : Bool :=
+  decide (b < c) && (p == a) &&
+    (((q == b) && bitOf v c) || ((q == c) && bitOf v b))
+
+theorem bitOf_eq_testBit (x k : Nat) : bitOf x k = x.testBit k := by
+  dsimp only [bitOf]
+  rw [Nat.testBit, Nat.and_comm]
+  have hle : ((x >>> k) &&& 1) ≤ 1 := Nat.and_le_right
+  by_cases h1 : ((x >>> k) &&& 1) = 1
+  · simp only [h1]; rfl
+  · have h0 : ((x >>> k) &&& 1) = 0 := by omega
+    simp only [h0]; rfl
+
+theorem bitOf_xor (x y k : Nat) :
+    bitOf (x ^^^ y) k = xor (bitOf x k) (bitOf y k) := by
+  rw [bitOf_eq_testBit, bitOf_eq_testBit, bitOf_eq_testBit, Nat.testBit_xor]
+
+theorem bitOf_eMask (p k : Nat) :
+    bitOf (eMask p) k = (p == k) := by
+  rw [bitOf_eq_testBit]
+  dsimp only [eMask]
+  rw [Nat.one_shiftLeft, Nat.testBit_two_pow]
+
+end CubicSupport
+-- === КОНЕЦ PART 12a (файл CliffordOdd/OddMat.lean) ===
 end TwistedCliffordN4
+
