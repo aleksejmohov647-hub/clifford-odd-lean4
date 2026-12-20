@@ -2213,4 +2213,61 @@ theorem matComm_LR_interior_eq_zero_applyGauge_iff (s : BasisGauge) (F : SignCoc
   · rw [ite_eq_right hi, ite_eq_right hi]
 
 -- === КОНЕЦ PART 10d (файл CliffordOdd/OddMat.lean) ===
+-- === PART 11a: ГРАНИЧНЫЕ СЛАГАЕМЫЕ {0, 15} И ЧЁТНОСТЬ ДЛЯ [L_a, R_b] ===
+
+private theorem pm_mul_pm {x y : Int} (hx : x = 1 ∨ x = -1) (hy : y = 1 ∨ y = -1) :
+    x * y = 1 ∨ x * y = -1 := by
+  rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> decide
+
+/-- Левая граница (`e_a ⊕ v ∈ {0, 15}`, `v ⊕ e_b ∈ W`): элемент `[L_a, R_b] i j`
+    равен `±1` (строго нечётен) для любого твиста `F`. -/
+theorem matComm_LR_left_boundary_pm_one (F : SignCochain) (a b : Fin 4) (i j : WorkIdx)
+    (hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = false)
+    (hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true)
+    (hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i) :
+    matComm (compressedL F a) (compressedR F b) i j = 1 ∨
+      matComm (compressedL F a) (compressedR F b) i j = -1 := by
+  rw [matComm_LR_entry F a b i j, ite_eq_left hi, hL, hR]
+  simp only [Bool.false_eq_true, ↓reduceIte, Int.one_mul, Int.zero_mul, Int.sub_zero]
+  exact pm_mul_pm (F.pm_one (embedWork j) (genIdx b))
+    (F.pm_one (genIdx a) (xorIdx (embedWork j) (genIdx b)))
+
+/-- Правая граница (`e_a ⊕ v ∈ W`, `v ⊕ e_b ∈ {0, 15}`): элемент `[L_a, R_b] i j`
+    равен `±1` (строго нечётен) для любого твиста `F`. -/
+theorem matComm_LR_right_boundary_pm_one (F : SignCochain) (a b : Fin 4) (i j : WorkIdx)
+    (hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true)
+    (hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = false)
+    (hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i) :
+    matComm (compressedL F a) (compressedR F b) i j = 1 ∨
+      matComm (compressedL F a) (compressedR F b) i j = -1 := by
+  rw [matComm_LR_entry F a b i j, ite_eq_left hi, hL, hR]
+  simp only [Bool.false_eq_true, ↓reduceIte, Int.one_mul, Int.zero_mul, Int.zero_sub]
+  rcases pm_mul_pm (F.pm_one (genIdx a) (embedWork j))
+    (F.pm_one (xorIdx (genIdx a) (embedWork j)) (genIdx b)) with h | h
+  · rw [h]; exact Or.inr rfl
+  · rw [h, Int.neg_neg]; exact Or.inl rfl
+
+/-- Двойная граница (`e_a ⊕ v, v ⊕ e_b ∈ {0, 15}`): оба пути обрезаются, элемент равен `0`. -/
+theorem matComm_LR_double_boundary_zero (F : SignCochain) (a b : Fin 4) (i j : WorkIdx)
+    (hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = false)
+    (hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = false) :
+    matComm (compressedL F a) (compressedR F b) i j = 0 := by
+  rw [matComm_LR_entry F a b i j, hL, hR]
+  simp only [Bool.false_eq_true, ↓reduceIte, Int.zero_mul, Int.sub_self, ite_self]
+
+/-- Разделение по чётности: на одинарной границе модуль `[L_a, R_b] i j` нечётен. -/
+theorem matComm_LR_single_boundary_odd (F : SignCochain) (a b : Fin 4) (i j : WorkIdx)
+    (hbd : inWorkMask (xorIdx (genIdx a) (embedWork j)) ≠
+           inWorkMask (xorIdx (embedWork j) (genIdx b)))
+    (hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i) :
+    (matComm (compressedL F a) (compressedR F b) i j).natAbs % 2 = 1 := by
+  cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) <;>
+  cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b))
+  · exact absurd (hL.trans hR.symm) hbd
+  · rcases matComm_LR_left_boundary_pm_one F a b i j hL hR hi with h | h <;> rw [h] <;> rfl
+  · rcases matComm_LR_right_boundary_pm_one F a b i j hL hR hi with h | h <;> rw [h] <;> rfl
+  · exact absurd (hL.trans hR.symm) hbd
+
+-- === КОНЕЦ PART 11a (файл CliffordOdd/OddMat.lean) ===
 end TwistedCliffordN4
+
