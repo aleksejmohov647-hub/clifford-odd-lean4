@@ -382,6 +382,50 @@ theorem coboundaryBit_gen_eq_defectSupport (a b c p q v : Nat) :
 
 end CubicSupport
 -- === КОНЕЦ PART 7 ===
+-- === PART 8: мост от cubicCochain к ±2 в [L_p, R_q] ===
+def cubicCochain {n : Nat} (a b c : Fin n) : SignCochain n where
+  val x y := if CubicSupport.cubicBit a.val b.val c.val x.val y.val then -1 else 1
+  pm_one x y := by
+    cases CubicSupport.cubicBit a.val b.val c.val x.val y.val
+    · exact Or.inl rfl
+    · exact Or.inr rfl
+
+private theorem negOneBool_mul (u v : Bool) :
+    (if u then (-1 : Int) else 1) * (if v then (-1 : Int) else 1) =
+      if xor u v then -1 else 1 := by
+  cases u <;> cases v <;> rfl
+
+theorem coboundary3_cubicCochain_eq_neg_one_iff {n : Nat}
+    (a b c : Fin n) (x y z : BasisIdx n) :
+    coboundary3 (cubicCochain a b c) x y z = -1 ↔
+      CubicSupport.coboundaryBit a.val b.val c.val x.val y.val z.val = true := by
+  unfold coboundary3 cubicCochain CubicSupport.coboundaryBit xorIdx
+  dsimp only
+  rw [negOneBool_mul, negOneBool_mul, negOneBool_mul]
+  cases xor (xor (CubicSupport.cubicBit a.val b.val c.val x.val y.val)
+                 (CubicSupport.cubicBit a.val b.val c.val (x.val ^^^ y.val) z.val))
+            (xor (CubicSupport.cubicBit a.val b.val c.val y.val z.val)
+                 (CubicSupport.cubicBit a.val b.val c.val x.val (y.val ^^^ z.val))) <;> decide
+
+theorem cubic_comm_pm_two_iff_defectSupport {n : Nat}
+    (a b c p q : Fin n) (i j : WorkIdx n) :
+    (matComm (compressedL (cubicCochain a b c) p)
+             (compressedR (cubicCochain a b c) q) i j = 2 ∨
+     matComm (compressedL (cubicCochain a b c) p)
+             (compressedR (cubicCochain a b c) q) i j = -2) ↔
+      xorIdx (xorIdx (genIdx p) (embedWork j)) (genIdx q) = embedWork i ∧
+      inWorkMask (xorIdx (genIdx p) (embedWork j)) = true ∧
+      inWorkMask (xorIdx (embedWork j) (genIdx q)) = true ∧
+      CubicSupport.defectSupport a.val b.val c.val p.val q.val (embedWork j).val = true := by
+  rw [matComm_LR_pm_two_iff_interior_defect, coboundary3_cubicCochain_eq_neg_one_iff]
+  have hdef :
+      CubicSupport.coboundaryBit a.val b.val c.val
+        (genIdx p).val (embedWork j).val (genIdx q).val =
+      CubicSupport.defectSupport a.val b.val c.val p.val q.val (embedWork j).val :=
+    CubicSupport.coboundaryBit_gen_eq_defectSupport
+      a.val b.val c.val p.val q.val (embedWork j).val
+  rw [hdef]
+-- === КОНЕЦ PART 8 ===
 end CliffordGeneralParity
 
 
