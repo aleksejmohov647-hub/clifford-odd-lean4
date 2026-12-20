@@ -2056,7 +2056,7 @@ theorem matMul_LR_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
     · unfold compressedL compressedR; rw [← htR]
       simp only [Bool.true_and, ↓reduceIte]
       by_cases hi : xorIdx (genIdx a) (embedWork tR) = embedWork i
-      · rw [if_pos hi, if_pos (beq_iff_eq.mpr hi)]; exact Int.mul_comm _ _
+      · rw [ite_eq_left hi, ite_eq_left (beq_iff_eq.mpr hi)]; exact Int.mul_comm _ _
       · rw [ite_eq_right hi, ite_eq_right (by simp [beq_false_of_ne hi]), Int.zero_mul]
     · intro t hne
       have hneq : xorIdx (embedWork j) (genIdx b) ≠ embedWork t :=
@@ -2081,7 +2081,7 @@ theorem matMul_RL_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
     · unfold compressedR compressedL; rw [← htL]
       simp only [Bool.true_and, ↓reduceIte]
       by_cases hi : xorIdx (embedWork tL) (genIdx b) = embedWork i
-      · rw [if_pos hi, if_pos (beq_iff_eq.mpr hi)]; exact Int.mul_comm _ _
+      · rw [ite_eq_left hi, ite_eq_left (beq_iff_eq.mpr hi)]; exact Int.mul_comm _ _
       · rw [ite_eq_right hi, ite_eq_right (by simp [beq_false_of_ne hi]), Int.zero_mul]
     · intro t hne
       have hneq : xorIdx (genIdx a) (embedWork j) ≠ embedWork t :=
