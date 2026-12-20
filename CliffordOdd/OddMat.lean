@@ -2318,6 +2318,62 @@ theorem matComm_LR_entry_spectrum (F : SignCochain) (a b : Fin 4) (i j : WorkIdx
     rw [matComm_LR_entry F a b i j, ite_eq_right hi]
 
 -- === КОНЕЦ PART 11b (файл CliffordOdd/OddMat.lean) ===
+-- === PART 11c: ДВУСТОРОННИЕ КРИТЕРИИ ГРАНИЦЫ И ДЕФЕКТА ДЛЯ [L_a, R_b] ===
+
+private theorem coboundary3_pm_11c (F : SignCochain) (x y z : BasisIdx) :
+    coboundary3 F x y z = 1 ∨ coboundary3 F x y z = -1 := by
+  unfold coboundary3
+  exact pm_mul_pm (pm_mul_pm (pm_mul_pm (F.pm_one x y) (F.pm_one (xorIdx x y) z))
+    (F.pm_one y z)) (F.pm_one x (xorIdx y z))
+
+/-- Двусторонний критерий одинарной границы: модуль `[L_a, R_b] i j` нечётен
+    тогда и только тогда, когда целевой индекс совпал и ровно один шаг попал в `{0, 15}`. -/
+theorem matComm_LR_odd_iff_single_boundary (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
+    (matComm (compressedL F a) (compressedR F b) i j).natAbs % 2 = 1 ↔
+      xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i ∧
+      inWorkMask (xorIdx (genIdx a) (embedWork j)) ≠
+        inWorkMask (xorIdx (embedWork j) (genIdx b)) := by
+  refine ⟨fun hodd => ?_, fun ⟨hi, hbd⟩ => matComm_LR_single_boundary_odd F a b i j hbd hi⟩
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · refine ⟨hi, ?_⟩
+    cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) <;>
+    cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b))
+    · rw [matComm_LR_double_boundary_zero F a b i j hL hR] at hodd; cases hodd
+    · rw [hL, hR]; decide
+    · rw [hL, hR]; decide
+    · rw [matComm_LR_interior_even F a b i j hL hR] at hodd; cases hodd
+  · rw [matComm_LR_entry F a b i j, ite_eq_right hi] at hodd; cases hodd
+
+/-- Двусторонний критерий объёмного дефекта: `[L_a, R_b] i j = ±2` тогда и только тогда,
+    когда оба промежуточных шага лежат в `W`, целевой индекс совпал и `∂F = -1`. -/
+theorem matComm_LR_pm_two_iff_interior_defect (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
+    (matComm (compressedL F a) (compressedR F b) i j = 2 ∨
+      matComm (compressedL F a) (compressedR F b) i j = -2) ↔
+      xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i ∧
+      inWorkMask (xorIdx (genIdx a) (embedWork j)) = true ∧
+      inWorkMask (xorIdx (embedWork j) (genIdx b)) = true ∧
+      coboundary3 F (genIdx a) (embedWork j) (genIdx b) = -1 := by
+  refine ⟨fun htwo => ?_, fun ⟨hi, hL, hR, hd⟩ =>
+    matComm_LR_interior_pm_two_of_defect a b i j hL hR hi hd⟩
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) <;>
+    cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b))
+    · rw [matComm_LR_double_boundary_zero F a b i j hL hR] at htwo
+      rcases htwo with h | h <;> cases h
+    · rcases matComm_LR_left_boundary_pm_one F a b i j hL hR hi with h1 | h1 <;>
+        rw [h1] at htwo <;> rcases htwo with h | h <;> cases h
+    · rcases matComm_LR_right_boundary_pm_one F a b i j hL hR hi with h1 | h1 <;>
+        rw [h1] at htwo <;> rcases htwo with h | h <;> cases h
+    · refine ⟨hi, hL, hR, ?_⟩
+      rcases coboundary3_pm_11c F (genIdx a) (embedWork j) (genIdx b) with hd | hd
+      · rw [matComm_LR_interior_entry F a b i j hL hR, ite_eq_left hi, hd,
+            Int.sub_self, Int.mul_zero] at htwo
+        rcases htwo with h | h <;> cases h
+      · exact hd
+  · rw [matComm_LR_entry F a b i j, ite_eq_right hi] at htwo
+    rcases htwo with h | h <;> cases h
+
+-- === КОНЕЦ PART 11c (файл CliffordOdd/OddMat.lean) ===
 end TwistedCliffordN4
 
 
