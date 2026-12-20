@@ -2421,6 +2421,66 @@ theorem bitOf_eMask (p k : Nat) :
 
 end CubicSupport
 -- === КОНЕЦ PART 12a (файл CliffordOdd/OddMat.lean) ===
+-- === PART 12b: ТОЧНАЯ ФОРМУЛА НОСИТЕЛЯ И МОСТ К cubicBasis ===
+namespace CubicSupport
+
+/-- Для любых `a, b, c, p, q, v : Nat` булева 3-кограница совпадает с `defectSupport`. -/
+theorem coboundaryBit_gen_eq_support (a b c p q v : Nat) :
+    coboundaryBit a b c (eMask p) v (eMask q) = defectSupport a b c p q v := by
+  unfold coboundaryBit cubicBit defectSupport
+  by_cases hbc : b < c
+  · simp only [hbc, decide_true, Bool.true_and]
+    rw [bitOf_xor, bitOf_xor,
+        bitOf_eMask, bitOf_eMask, bitOf_eMask, bitOf_eMask, bitOf_eMask]
+    have hnotboth : ¬ ((q == b) = true ∧ (q == c) = true) := by
+      rintro ⟨h1, h2⟩
+      have hb : q = b := beq_iff_eq.mp h1
+      have hc : q = c := beq_iff_eq.mp h2
+      omega
+    cases hpa : (p == a) <;> cases hqb : (q == b) <;> cases hqc : (q == c) <;>
+    cases hvb : bitOf v b <;> cases hvc : bitOf v c <;>
+    first | exact absurd ⟨hqb, hqc⟩ hnotboth | rfl
+  · simp [hbc]
+
+/-- Мост между знаком `cubicBasis` и булевым индикатором `cubicBit`. -/
+theorem cubicBasis_val_eq_bit (a b c : Fin 4) (x y : BasisIdx) :
+    (cubicBasis a b c).val x y =
+      if cubicBit a.val b.val c.val x.val y.val then -1 else 1 := by
+  unfold cubicBasis cubicBit bitOf
+  dsimp only
+  simp only [beq_iff_eq]
+
+private theorem xorIdx_val_fin16 (x y : BasisIdx) :
+    (xorIdx x y).val = x.val ^^^ y.val := by
+  revert x y
+  decide
+
+private theorem genIdx_val_fin4 (k : Fin 4) : (genIdx k).val = eMask k.val := by
+  fin_cases k <;> rfl
+
+private theorem sign_bool_mul (u v : Bool) :
+    (if u then (-1 : Int) else 1) * (if v then (-1 : Int) else 1) =
+      if xor u v then -1 else 1 := by
+  cases u <;> cases v <;> rfl
+
+/-- Точный носитель дефекта `∂D_{a,b,c}(e_p, v, e_q) = -1` в `TwistedCliffordN4`. -/
+theorem coboundary3_cubicBasis_gen_eq_neg_one_iff
+    (a b c p q : Fin 4) (v : BasisIdx) :
+    coboundary3 (cubicBasis a b c) (genIdx p) v (genIdx q) = -1 ↔
+      defectSupport a.val b.val c.val p.val q.val v.val = true := by
+  unfold coboundary3
+  rw [cubicBasis_val_eq_bit, cubicBasis_val_eq_bit,
+      cubicBasis_val_eq_bit, cubicBasis_val_eq_bit,
+      xorIdx_val_fin16, xorIdx_val_fin16,
+      genIdx_val_fin4 p, genIdx_val_fin4 q,
+      sign_bool_mul, sign_bool_mul, sign_bool_mul]
+  change (if coboundaryBit a.val b.val c.val (eMask p.val) v.val (eMask q.val)
+          then (-1 : Int) else 1) = -1 ↔ _
+  rw [coboundaryBit_gen_eq_support]
+  cases defectSupport a.val b.val c.val p.val q.val v.val <;> decide
+
+end CubicSupport
+-- === КОНЕЦ PART 12b (файл CliffordOdd/OddMat.lean) ===
 
 -- === PART 13a: ±2-СПЕКТР deformClifford (cubicBasis a b c) И ЛОКАЛИЗАЦИЯ НА (a,b), (a,c) ===
 
