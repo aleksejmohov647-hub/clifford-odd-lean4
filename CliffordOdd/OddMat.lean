@@ -2452,7 +2452,10 @@ theorem cubicBasis_val_eq_bit (a b c : Fin 4) (x y : BasisIdx) :
   by_cases hxa : ((x.val >>> a.val) &&& 1) = 1 <;>
   by_cases hyb : ((y.val >>> b.val) &&& 1) = 1 <;>
   by_cases hyc : ((y.val >>> c.val) &&& 1) = 1 <;>
-  simp [hbc, hxa, hyb, hyc]
+  simp only [hbc, hxa, hyb, hyc, decide_true, decide_false,
+    beq_self_eq_true, beq_false_of_ne, Bool.true_and, Bool.false_and,
+    Bool.and_true, Bool.and_false, Bool.false_eq_true, ↓reduceIte,
+    true_and, false_and, and_true, and_false]
 
 private theorem xorIdx_val_fin16 (x y : BasisIdx) :
     (xorIdx x y).val = x.val ^^^ y.val := by
@@ -2484,46 +2487,3 @@ theorem coboundary3_cubicBasis_gen_eq_neg_one_iff
 
 end CubicSupport
 -- === КОНЕЦ PART 12b (файл CliffordOdd/OddMat.lean) ===
-
--- === PART 13a: ±2-СПЕКТР deformClifford (cubicBasis a b c) И ЛОКАЛИЗАЦИЯ НА (a,b), (a,c) ===
-
-/-- Для `F = deformClifford (cubicBasis a b c)` элемент `[L_p, R_q] i j` равен `±2`
-    тогда и только тогда, когда оба шага лежат в `W`, индекс совпал и `defectSupport = true`. -/
-theorem matComm_deformCubic_pm_two_iff_support (a b c p q : Fin 4) (i j : WorkIdx) :
-    let F := deformClifford (cubicBasis a b c)
-    (matComm (compressedL F p) (compressedR F q) i j = 2 ∨
-      matComm (compressedL F p) (compressedR F q) i j = -2) ↔
-      xorIdx (xorIdx (genIdx p) (embedWork j)) (genIdx q) = embedWork i ∧
-      inWorkMask (xorIdx (genIdx p) (embedWork j)) = true ∧
-      inWorkMask (xorIdx (embedWork j) (genIdx q)) = true ∧
-      CubicSupport.defectSupport a.val b.val c.val p.val q.val (embedWork j).val = true := by
-  dsimp only
-  rw [matComm_LR_pm_two_iff_interior_defect,
-      coboundary3_deformClifford,
-      CubicSupport.coboundary3_cubicBasis_gen_eq_neg_one_iff]
-
-/-- Вне двух пар `(a, b)` и `(a, c)` у `deformClifford (cubicBasis a b c)` нет ни одного
-    объёмного элемента `±2` ни в одной ячейке `(i, j)` матрицы `[L_p, R_q]`. -/
-theorem matComm_deformCubic_no_pm_two_outside_pair (a b c p q : Fin 4) (i j : WorkIdx)
-    (hout : p ≠ a ∨ (q ≠ b ∧ q ≠ c)) :
-    let F := deformClifford (cubicBasis a b c)
-    ¬ (matComm (compressedL F p) (compressedR F q) i j = 2 ∨
-       matComm (compressedL F p) (compressedR F q) i j = -2) := by
-  dsimp only
-  intro htwo
-  have hsup := (matComm_deformCubic_pm_two_iff_support a b c p q i j).mp htwo |>.2.2.2
-  unfold CubicSupport.defectSupport at hsup
-  simp only [Bool.and_eq_true] at hsup
-  rcases hout with hpa | ⟨hqb, hqc⟩
-  · have hpf : (p.val == a.val) = false := beq_false_of_ne (fun hv => hpa (Fin.ext hv))
-    rw [hpf] at hsup
-    exact Bool.false_ne_true hsup.1.2
-  · have hqbf : (q.val == b.val) = false := beq_false_of_ne (fun hv => hqb (Fin.ext hv))
-    have hqcf : (q.val == c.val) = false := beq_false_of_ne (fun hv => hqc (Fin.ext hv))
-    have hright := hsup.2
-    rw [hqbf, hqcf] at hright
-    simp only [Bool.false_and, Bool.or_self] at hright
-    exact Bool.false_ne_true hright
-
--- === КОНЕЦ PART 13a (файл CliffordOdd/OddMat.lean) ===
-end TwistedCliffordN4
