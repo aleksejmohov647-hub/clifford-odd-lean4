@@ -2442,6 +2442,7 @@ theorem coboundaryBit_gen_eq_support (a b c p q v : Nat) :
       | (simp only [hpa, hqb, hqc, hva, hvb, hvc]; rfl)
   · simp [hbc]
 
+set_option linter.unusedSimpArgs false in
 /-- Мост между знаком `cubicBasis` и булевым индикатором `cubicBit`. -/
 theorem cubicBasis_val_eq_bit (a b c : Fin 4) (x y : BasisIdx) :
     (cubicBasis a b c).val x y =
