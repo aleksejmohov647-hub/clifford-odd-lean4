@@ -213,7 +213,39 @@ theorem matComm_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : Work
   · rw [if_neg hi]
     simp only [beq_iff_eq, hi, ↓reduceIte, Bool.and_false, Bool.false_eq_true, Int.sub_self]
 -- === КОНЕЦ PART 4 ===
+-- === PART 5: matComm_LR_interior_entry ===
+private theorem pm_cancel_left {u p : Int} (hu : u = 1 ∨ u = -1) :
+    u * (p * u) = p := by
+  calc
+    u * (p * u) = p * (u * u) := by ac_rfl
+    _ = p * 1 := by rw [pm_sq_one hu]
+    _ = p := Int.mul_one p
+
+theorem matComm_LR_interior_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n)
+    (hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) = true)
+    (hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) = true) :
+    matComm (compressedL F a) (compressedR F b) i j =
+      if xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i then
+        (F.val (embedWork j) (genIdx b) *
+          F.val (genIdx a) (xorIdx (embedWork j) (genIdx b))) *
+          (1 - coboundary3 F (genIdx a) (embedWork j) (genIdx b))
+      else 0 := by
+  rw [matComm_LR_entry F a b i j, hL, hR]
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · rw [if_pos hi, if_pos hi, if_pos rfl, if_pos rfl, Int.one_mul, Int.one_mul]
+    set u := F.val (embedWork j) (genIdx b) *
+      F.val (genIdx a) (xorIdx (embedWork j) (genIdx b))
+    set p := F.val (genIdx a) (embedWork j) *
+      F.val (xorIdx (genIdx a) (embedWork j)) (genIdx b)
+    have hcob : coboundary3 F (genIdx a) (embedWork j) (genIdx b) = p * u := by
+      unfold coboundary3
+      exact Int.mul_assoc _ _ _
+    have hu : u = 1 ∨ u = -1 := pm_mul (F.pm_one _ _) (F.pm_one _ _)
+    rw [hcob, Int.mul_sub, Int.mul_one, pm_cancel_left hu]
+  · rw [if_neg hi, if_neg hi]
+-- === КОНЕЦ PART 5 ===
 end CliffordGeneralParity
+
 
 
 
