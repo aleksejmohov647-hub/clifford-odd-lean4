@@ -2049,18 +2049,19 @@ theorem matMul_LR_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
   | false =>
     simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte]
     refine sum14_zero _ fun t => ?_
-    dsimp only [compressedR]; rw [if_neg (no_embedWork_of_false hR t), Int.mul_zero]
+    dsimp only [compressedR]; rw [ite_eq_right (no_embedWork_of_false hR t), Int.mul_zero]
   | true =>
     rcases (inWorkMask_eq_true_iff _).mp hR with ⟨tR, htR⟩
     unfold matMul; rw [sum14_single _ tR]
-    · unfold compressedL compressedR; simp only [htR, ↓reduceIte, Bool.true_and]
+    · unfold compressedL compressedR; rw [← htR]
+      simp only [Bool.true_and, ↓reduceIte]
       by_cases hi : xorIdx (genIdx a) (embedWork tR) = embedWork i
-      · simp only [hi, beq_self_eq_true, ↓reduceIte]; exact Int.mul_comm _ _
-      · simp only [hi, beq_false_of_ne hi, Bool.false_eq_true, ↓reduceIte, Int.mul_zero]
+      · rw [if_pos hi, if_pos (beq_iff_eq.mpr hi)]; exact Int.mul_comm _ _
+      · rw [ite_eq_right hi, ite_eq_right (by simp [beq_false_of_ne hi]), Int.zero_mul]
     · intro t hne
       have hneq : xorIdx (embedWork j) (genIdx b) ≠ embedWork t :=
         fun heq => hne (embedWork_inj (heq.symm.trans htR.symm))
-      dsimp only [compressedR]; rw [if_neg hneq, Int.mul_zero]
+      dsimp only [compressedR]; rw [ite_eq_right hneq, Int.mul_zero]
 
 /-- Полная формула элемента `matMul (compressedR F b) (compressedL F a) i j`. -/
 theorem matMul_RL_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
@@ -2073,18 +2074,19 @@ theorem matMul_RL_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
   | false =>
     simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte]
     refine sum14_zero _ fun t => ?_
-    dsimp only [compressedL]; rw [if_neg (no_embedWork_of_false hL t), Int.mul_zero]
+    dsimp only [compressedL]; rw [ite_eq_right (no_embedWork_of_false hL t), Int.mul_zero]
   | true =>
     rcases (inWorkMask_eq_true_iff _).mp hL with ⟨tL, htL⟩
     unfold matMul; rw [sum14_single _ tL]
-    · unfold compressedR compressedL; simp only [htL, ↓reduceIte, Bool.true_and]
+    · unfold compressedR compressedL; rw [← htL]
+      simp only [Bool.true_and, ↓reduceIte]
       by_cases hi : xorIdx (embedWork tL) (genIdx b) = embedWork i
-      · simp only [hi, beq_self_eq_true, ↓reduceIte]; exact Int.mul_comm _ _
-      · simp only [hi, beq_false_of_ne hi, Bool.false_eq_true, ↓reduceIte, Int.mul_zero]
+      · rw [if_pos hi, if_pos (beq_iff_eq.mpr hi)]; exact Int.mul_comm _ _
+      · rw [ite_eq_right hi, ite_eq_right (by simp [beq_false_of_ne hi]), Int.zero_mul]
     · intro t hne
       have hneq : xorIdx (genIdx a) (embedWork j) ≠ embedWork t :=
         fun heq => hne (embedWork_inj (heq.symm.trans htL.symm))
-      dsimp only [compressedL]; rw [if_neg hneq, Int.mul_zero]
+      dsimp only [compressedL]; rw [ite_eq_right hneq, Int.mul_zero]
 
 -- === КОНЕЦ PART 10b (файл CliffordOdd/OddMat.lean) ===
 end TwistedCliffordN4
