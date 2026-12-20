@@ -2339,8 +2339,8 @@ theorem matComm_LR_odd_iff_single_boundary (F : SignCochain) (a b : Fin 4) (i j 
     cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) <;>
     cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b))
     · rw [matComm_LR_double_boundary_zero F a b i j hL hR] at hodd; cases hodd
-    · rw [hL, hR]; decide
-    · rw [hL, hR]; decide
+    · decide
+    · decide
     · rw [matComm_LR_interior_even F a b i j hL hR] at hodd; cases hodd
   · rw [matComm_LR_entry F a b i j, ite_eq_right hi] at hodd; cases hodd
 
@@ -2364,7 +2364,7 @@ theorem matComm_LR_pm_two_iff_interior_defect (F : SignCochain) (a b : Fin 4) (i
         rw [h1] at htwo <;> rcases htwo with h | h <;> cases h
     · rcases matComm_LR_right_boundary_pm_one F a b i j hL hR hi with h1 | h1 <;>
         rw [h1] at htwo <;> rcases htwo with h | h <;> cases h
-    · refine ⟨hi, hL, hR, ?_⟩
+    · refine ⟨hi, rfl, rfl, ?_⟩
       rcases coboundary3_pm_11c F (genIdx a) (embedWork j) (genIdx b) with hd | hd
       · rw [matComm_LR_interior_entry F a b i j hL hR, ite_eq_left hi, hd,
             Int.sub_self, Int.mul_zero] at htwo
@@ -2375,5 +2375,3 @@ theorem matComm_LR_pm_two_iff_interior_defect (F : SignCochain) (a b : Fin 4) (i
 
 -- === КОНЕЦ PART 11c (файл CliffordOdd/OddMat.lean) ===
 end TwistedCliffordN4
-
-
