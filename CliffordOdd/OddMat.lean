@@ -2404,9 +2404,9 @@ theorem bitOf_eq_testBit (x k : Nat) : bitOf x k = x.testBit k := by
   rw [Nat.testBit, Nat.and_comm]
   have hle : ((x >>> k) &&& 1) ≤ 1 := Nat.and_le_right
   by_cases h1 : ((x >>> k) &&& 1) = 1
-  · simp only [h1]; rfl
+  · rw [h1]; rfl
   · have h0 : ((x >>> k) &&& 1) = 0 := by omega
-    simp only [h0]; rfl
+    rw [h0]; rfl
 
 theorem bitOf_xor (x y k : Nat) :
     bitOf (x ^^^ y) k = xor (bitOf x k) (bitOf y k) := by
@@ -2417,8 +2417,8 @@ theorem bitOf_eMask (p k : Nat) :
   rw [bitOf_eq_testBit]
   dsimp only [eMask]
   rw [Nat.one_shiftLeft, Nat.testBit_two_pow]
+  by_cases hpk : p = k <;> simp [hpk]
 
 end CubicSupport
 -- === КОНЕЦ PART 12a (файл CliffordOdd/OddMat.lean) ===
 end TwistedCliffordN4
-
