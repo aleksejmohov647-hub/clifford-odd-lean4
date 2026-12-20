@@ -309,6 +309,79 @@ theorem matComm_LR_pm_two_iff_interior_defect {n : Nat} (F : SignCochain n)
           rw [h] <;> decide
   · rw [matComm_LR_entry F a b i j, if_neg hi]; simp [hi]
 -- === КОНЕЦ PART 6 ===
+-- === PART 7: CubicSupport и носитель дефекта D_{a,b,c} ===
+namespace CubicSupport
+
+def bitOf (x k : Nat) : Bool :=
+  ((x >>> k) &&& 1) == 1
+
+def eMask (p : Nat) : Nat :=
+  1 <<< p
+
+def cubicBit (a b c x y : Nat) : Bool :=
+  decide (b < c) && bitOf x a && bitOf y b && bitOf y c
+
+def coboundaryBit (a b c x y z : Nat) : Bool :=
+  xor (xor (cubicBit a b c x y) (cubicBit a b c (x ^^^ y) z))
+      (xor (cubicBit a b c y z) (cubicBit a b c x (y ^^^ z)))
+
+def defectSupport (a b c p q v : Nat) : Bool :=
+  decide (b < c) && (p == a) &&
+    (((q == b) && bitOf v c) || ((q == c) && bitOf v b))
+
+theorem bitOf_eq_testBit (x k : Nat) : bitOf x k = x.testBit k := by
+  unfold bitOf Nat.testBit
+  have hle : ((x >>> k) &&& 1) ≤ 1 := Nat.and_le_right
+  have hcomm : (1 &&& (x >>> k)) = ((x >>> k) &&& 1) := Nat.and_comm 1 (x >>> k)
+  by_cases h1 : ((x >>> k) &&& 1) = 1
+  · simp [h1, hcomm]
+  · have h0 : ((x >>> k) &&& 1) = 0 := by omega
+    simp [h0, hcomm]
+
+theorem bitOf_xor (x y k : Nat) :
+    bitOf (x ^^^ y) k = xor (bitOf x k) (bitOf y k) := by
+  rw [bitOf_eq_testBit, bitOf_eq_testBit, bitOf_eq_testBit, Nat.testBit_xor]
+
+theorem bitOf_eMask (p k : Nat) :
+    bitOf (eMask p) k = (p == k) := by
+  rw [bitOf_eq_testBit]
+  dsimp only [eMask]
+  rw [Nat.one_shiftLeft, Nat.testBit_two_pow]
+  by_cases hpk : p = k <;> simp [hpk]
+
+private theorem cubicBit_eMask_right_false (a b c x q : Nat) :
+    cubicBit a b c x (eMask q) = false := by
+  unfold cubicBit
+  rw [bitOf_eMask, bitOf_eMask]
+  by_cases hbc : b < c
+  · by_cases hqb : q = b
+    · have hqc : q ≠ c := by omega
+      simp [hbc, hqb, hqc]
+    · simp [hbc, hqb]
+  · simp [hbc]
+
+theorem coboundaryBit_gen_eq_defectSupport (a b c p q v : Nat) :
+    coboundaryBit a b c (eMask p) v (eMask q) = defectSupport a b c p q v := by
+  unfold coboundaryBit
+  rw [cubicBit_eMask_right_false, cubicBit_eMask_right_false]
+  simp only [Bool.xor_false, Bool.false_xor]
+  unfold cubicBit defectSupport
+  simp only [bitOf_xor, bitOf_eMask]
+  by_cases hbc : b < c
+  · by_cases hqb : q = b
+    · have hqc : q ≠ c := by omega
+      simp only [hbc, decide_true, beq_iff_eq.mpr hqb, beq_false_of_ne hqc,
+        Bool.true_and, Bool.false_and, Bool.or_false]
+      cases (p == a) <;> cases bitOf v b <;> cases bitOf v c <;> rfl
+    · by_cases hqc : q = c
+      · simp only [hbc, decide_true, beq_false_of_ne hqb, beq_iff_eq.mpr hqc,
+          Bool.true_and, Bool.false_and, Bool.false_or]
+        cases (p == a) <;> cases bitOf v b <;> cases bitOf v c <;> rfl
+      · simp [hbc, hqb, hqc]
+  · simp [hbc]
+
+end CubicSupport
+-- === КОНЕЦ PART 7 ===
 end CliffordGeneralParity
 
 
