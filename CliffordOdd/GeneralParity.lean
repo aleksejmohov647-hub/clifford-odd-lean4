@@ -110,5 +110,54 @@ theorem sumFin_zero (m : Nat) (f : Fin m → Int) (hzero : ∀ t : Fin m, f t = 
     sumFin m f = 0 :=
   foldl_add_zero (List.finRange m) f 0 (fun t _ => hzero t)
 
+-- === PART 3: matMul, matComm, compressedL, compressedR и matMul_LR_entry ===
+def matMul {n : Nat} (A B : WorkMat n) : WorkMat n :=
+  fun i j => sumFin (2 ^ n - 2) (fun t => A i t * B t j)
+
+def matComm {n : Nat} (A B : WorkMat n) : WorkMat n :=
+  fun i j => matMul A B i j - matMul B A i j
+
+def compressedL {n : Nat} (F : SignCochain n) (k : Fin n) : WorkMat n :=
+  fun i j =>
+    if xorIdx (genIdx k) (embedWork j) = embedWork i then
+      F.val (genIdx k) (embedWork j)
+    else 0
+
+def compressedR {n : Nat} (F : SignCochain n) (k : Fin n) : WorkMat n :=
+  fun i j =>
+    if xorIdx (embedWork j) (genIdx k) = embedWork i then
+      F.val (embedWork j) (genIdx k)
+    else 0
+
+theorem matMul_LR_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i j : WorkIdx n) :
+    matMul (compressedL F a) (compressedR F b) i j =
+      if inWorkMask (xorIdx (embedWork j) (genIdx b)) &&
+         (xorIdx (genIdx a) (xorIdx (embedWork j) (genIdx b)) == embedWork i) then
+        F.val (embedWork j) (genIdx b) * F.val (genIdx a) (xorIdx (embedWork j) (genIdx b))
+      else 0 := by
+  unfold matMul
+  cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b)) with
+  | false =>
+    simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte]
+    refine sumFin_zero _ _ fun t => ?_
+    dsimp only [compressedR]
+    rw [if_neg (ne_embedWork_of_inWorkMask_false hR t), Int.mul_zero]
+  | true =>
+    rcases (inWorkMask_eq_true_iff _).mp hR with ⟨tR, htR⟩
+    rw [sumFin_single _ _ tR]
+    · dsimp only [compressedL, compressedR]
+      rw [if_pos htR.symm, htR]
+      simp only [Bool.true_and, beq_iff_eq]
+      by_cases hi : xorIdx (genIdx a) (xorIdx (embedWork j) (genIdx b)) = embedWork i
+      · rw [if_pos hi, if_pos hi]
+        exact Int.mul_comm _ _
+      · rw [if_neg hi, if_neg hi, Int.zero_mul]
+    · intro t hne
+      have hneq : xorIdx (embedWork j) (genIdx b) ≠ embedWork t :=
+        fun heq => hne (embedWork_inj (htR.trans heq)).symm
+      dsimp only [compressedR]
+      rw [if_neg hneq, Int.mul_zero]
+-- === КОНЕЦ PART 3 ===
 end CliffordGeneralParity
+
 
