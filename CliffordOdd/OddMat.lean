@@ -2089,7 +2089,7 @@ theorem matMul_RL_entry (F : SignCochain) (a b : Fin 4) (i j : WorkIdx) :
       dsimp only [compressedL]; rw [ite_eq_right hneq, Int.mul_zero]
 
 -- === КОНЕЦ PART 10b (файл CliffordOdd/OddMat.lean) ===
-end TwistedCliffordN4
+
 -- === PART 10c: ГЛОБАЛЬНАЯ ФОРМУЛА КОММУТАТОРА [L_a, R_b] И ДЕФЕКТ ∂F ===
 
 private theorem pm_sq_one {z : Int} (hz : z = 1 ∨ z = -1) : z * z = 1 := by
