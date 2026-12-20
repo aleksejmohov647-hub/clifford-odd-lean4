@@ -42,4 +42,73 @@ theorem ne_embedWork_of_inWorkMask_false {n : Nat} {x : BasisIdx n}
   rw [ht] at hx
   cases hx
 
+def xorIdx {n : Nat} (x y : BasisIdx n) : BasisIdx n :=
+  ⟨x.val ^^^ y.val, Nat.xor_lt_two_pow x.isLt y.isLt⟩
+
+theorem xorIdx_assoc {n : Nat} (x y z : BasisIdx n) :
+    xorIdx (xorIdx x y) z = xorIdx x (xorIdx y z) :=
+  Fin.ext (Nat.xor_assoc x.val y.val z.val)
+
+def genIdx {n : Nat} (k : Fin n) : BasisIdx n :=
+  ⟨1 <<< k.val, by rw [Nat.one_shiftLeft]; exact Nat.pow_lt_pow_right (by decide) k.isLt⟩
+
+structure SignCochain (n : Nat) where
+  val : BasisIdx n → BasisIdx n → Int
+  pm_one : ∀ x y, val x y = 1 ∨ val x y = -1
+
+def coboundary3 {n : Nat} (F : SignCochain n) (x y z : BasisIdx n) : Int :=
+  F.val x y * F.val (xorIdx x y) z * F.val y z * F.val x (xorIdx y z)
+
+theorem pm_mul {a b : Int} (ha : a = 1 ∨ a = -1) (hb : b = 1 ∨ b = -1) :
+    a * b = 1 ∨ a * b = -1 := by
+  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
+  · exact Or.inl rfl
+  · exact Or.inr rfl
+  · exact Or.inr rfl
+  · exact Or.inl rfl
+
+theorem pm_sq_one {a : Int} (ha : a = 1 ∨ a = -1) : a * a = 1 := by
+  rcases ha with rfl | rfl <;> rfl
+
+theorem coboundary3_pm_one {n : Nat} (F : SignCochain n) (x y z : BasisIdx n) :
+    coboundary3 F x y z = 1 ∨ coboundary3 F x y z = -1 :=
+  pm_mul (pm_mul (pm_mul (F.pm_one x y) (F.pm_one (xorIdx x y) z)) (F.pm_one y z))
+    (F.pm_one x (xorIdx y z))
+
+def sumFin (m : Nat) (f : Fin m → Int) : Int :=
+  (List.finRange m).foldl (fun acc t => acc + f t) 0
+
+private theorem foldl_add_zero {α : Type _} (l : List α) (f : α → Int) (acc : Int)
+    (h : ∀ t ∈ l, f t = 0) : l.foldl (fun s t => s + f t) acc = acc := by
+  induction l generalizing acc with
+  | nil => rfl
+  | cons x xs ih =>
+    simp only [List.foldl_cons, h x List.mem_cons_self, Int.add_zero]
+    exact ih acc (fun t ht => h t (List.mem_cons_of_mem x ht))
+
+private theorem foldl_add_single {α : Type _} (l : List α) (f : α → Int)
+    (t₀ : α) (acc : Int) (hnodup : l.Nodup) (hmem : t₀ ∈ l)
+    (hzero : ∀ t, t ≠ t₀ → f t = 0) :
+    l.foldl (fun s t => s + f t) acc = acc + f t₀ := by
+  induction l generalizing acc with
+  | nil => cases hmem
+  | cons x xs ih =>
+    rcases List.nodup_cons.mp hnodup with ⟨hx_not, hxs⟩
+    rcases List.mem_cons.mp hmem with rfl | ht₀_xs
+    · simp only [List.foldl_cons]
+      exact foldl_add_zero xs f (acc + f t₀) (fun t ht => hzero t (fun heq => hx_not (heq ▸ ht)))
+    · simp only [List.foldl_cons, hzero x (fun heq => hx_not (heq ▸ ht₀_xs)), Int.add_zero]
+      exact ih acc hxs ht₀_xs
+
+theorem sumFin_single (m : Nat) (f : Fin m → Int) (t₀ : Fin m)
+    (hzero : ∀ t : Fin m, t ≠ t₀ → f t = 0) : sumFin m f = f t₀ := by
+  unfold sumFin
+  rw [foldl_add_single (List.finRange m) f t₀ 0
+    (List.nodup_finRange m) (List.mem_finRange t₀) hzero, Int.zero_add]
+
+theorem sumFin_zero (m : Nat) (f : Fin m → Int) (hzero : ∀ t : Fin m, f t = 0) :
+    sumFin m f = 0 :=
+  foldl_add_zero (List.finRange m) f 0 (fun t _ => hzero t)
+
 end CliffordGeneralParity
+
