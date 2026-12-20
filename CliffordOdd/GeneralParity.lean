@@ -244,7 +244,73 @@ theorem matComm_LR_interior_entry {n : Nat} (F : SignCochain n) (a b : Fin n) (i
     rw [hcob, Int.mul_sub, Int.mul_one, pm_cancel_left hu]
   · rw [if_neg hi, if_neg hi]
 -- === КОНЕЦ PART 5 ===
+-- === PART 6: критерии границы (±1) и внутреннего дефекта (±2) ===
+theorem matComm_LR_odd_iff_single_boundary {n : Nat} (F : SignCochain n)
+    (a b : Fin n) (i j : WorkIdx n) :
+    (matComm (compressedL F a) (compressedR F b) i j).natAbs % 2 = 1 ↔
+      xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i ∧
+      inWorkMask (xorIdx (genIdx a) (embedWork j)) ≠
+        inWorkMask (xorIdx (embedWork j) (genIdx b)) := by
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) <;>
+    cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b))
+    · rw [matComm_LR_entry F a b i j, if_pos hi, hL, hR]; simp
+    · rw [matComm_LR_entry F a b i j, if_pos hi, hL, hR]
+      simp only [Bool.false_eq_true, ↓reduceIte, Int.one_mul, Int.zero_mul, Int.sub_zero,
+        hi, true_and, ne_eq, not_false_eq_true, iff_true]
+      rcases pm_mul (F.pm_one (embedWork j) (genIdx b))
+        (F.pm_one (genIdx a) (xorIdx (embedWork j) (genIdx b))) with h | h <;> rw [h] <;> decide
+    · rw [matComm_LR_entry F a b i j, if_pos hi, hL, hR]
+      simp only [Bool.false_eq_true, ↓reduceIte, Int.one_mul, Int.zero_mul, Int.zero_sub,
+        hi, true_and, ne_eq, Bool.true_eq_false, not_false_eq_true, iff_true]
+      rcases pm_mul (F.pm_one (genIdx a) (embedWork j))
+        (F.pm_one (xorIdx (genIdx a) (embedWork j)) (genIdx b)) with h | h <;> rw [h] <;> decide
+    · rw [matComm_LR_interior_entry F a b i j hL hR, if_pos hi]
+      simp only [hi, true_and, ne_eq, not_true_eq_false, iff_false]
+      rcases coboundary3_pm_one F (genIdx a) (embedWork j) (genIdx b) with hd | hd
+      · rw [hd, Int.sub_self, Int.mul_zero]; decide
+      · rw [hd]
+        rcases pm_mul (F.pm_one (embedWork j) (genIdx b))
+          (F.pm_one (genIdx a) (xorIdx (embedWork j) (genIdx b))) with h | h <;>
+          rw [h] <;> decide
+  · rw [matComm_LR_entry F a b i j, if_neg hi]; simp [hi]
+
+theorem matComm_LR_pm_two_iff_interior_defect {n : Nat} (F : SignCochain n)
+    (a b : Fin n) (i j : WorkIdx n) :
+    (matComm (compressedL F a) (compressedR F b) i j = 2 ∨
+      matComm (compressedL F a) (compressedR F b) i j = -2) ↔
+      xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i ∧
+      inWorkMask (xorIdx (genIdx a) (embedWork j)) = true ∧
+      inWorkMask (xorIdx (embedWork j) (genIdx b)) = true ∧
+      coboundary3 F (genIdx a) (embedWork j) (genIdx b) = -1 := by
+  by_cases hi : xorIdx (xorIdx (genIdx a) (embedWork j)) (genIdx b) = embedWork i
+  · cases hL : inWorkMask (xorIdx (genIdx a) (embedWork j)) <;>
+    cases hR : inWorkMask (xorIdx (embedWork j) (genIdx b))
+    · rw [matComm_LR_entry F a b i j, if_pos hi, hL, hR]; simp
+    · rw [matComm_LR_entry F a b i j, if_pos hi, hL, hR]
+      simp only [Bool.false_eq_true, ↓reduceIte, Int.one_mul, Int.zero_mul, Int.sub_zero,
+        hi, false_and, iff_false]
+      rcases pm_mul (F.pm_one (embedWork j) (genIdx b))
+        (F.pm_one (genIdx a) (xorIdx (embedWork j) (genIdx b))) with h | h <;>
+        rw [h] <;> decide
+    · rw [matComm_LR_entry F a b i j, if_pos hi, hL, hR]
+      simp only [Bool.false_eq_true, ↓reduceIte, Int.one_mul, Int.zero_mul, Int.zero_sub,
+        hi, false_and, iff_false]
+      rcases pm_mul (F.pm_one (genIdx a) (embedWork j))
+        (F.pm_one (xorIdx (genIdx a) (embedWork j)) (genIdx b)) with h | h <;>
+        rw [h] <;> decide
+    · rw [matComm_LR_interior_entry F a b i j hL hR, if_pos hi]
+      simp only [hi, true_and]
+      rcases coboundary3_pm_one F (genIdx a) (embedWork j) (genIdx b) with hd | hd
+      · rw [hd, Int.sub_self, Int.mul_zero]; simp
+      · rw [hd]; simp only [true_iff]
+        rcases pm_mul (F.pm_one (embedWork j) (genIdx b))
+          (F.pm_one (genIdx a) (xorIdx (embedWork j) (genIdx b))) with h | h <;>
+          rw [h] <;> decide
+  · rw [matComm_LR_entry F a b i j, if_neg hi]; simp [hi]
+-- === КОНЕЦ PART 6 ===
 end CliffordGeneralParity
+
 
 
 
