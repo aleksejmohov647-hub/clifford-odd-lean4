@@ -49,4 +49,87 @@ theorem coboundary_defect_escapes_so
     ¬ IsSkewMat (matCommLR F a b) :=
   commutator_escapes_so_of_asymmetric_defect i j h1 h2
 
+/-- Вспомогательная лемма: если симметрическая часть `M u j + M j u ≠ 0`,
+    матрица не является кососимметрической. -/
+theorem not_isSkewMat_of_sym_nonzero {ι : Type} (M : ι → ι → Int) (u j : ι)
+    (hne : M u j + M j u ≠ 0) : ¬ (∀ x y, M x y + M y x = 0) := by
+  intro hskew
+  exact hne (hskew u j)
+
+/-- Матричное умножение на произвольном типе индексов `ι` через список `univ`. -/
+def matMulList {ι : Type} (univ : List ι) (A B : ι → ι → Int) (i j : ι) : Int :=
+  univ.foldl (fun acc k => acc + A i k * B k j) 0
+
+/-- Матричный коммутатор `[A, B] = A * B - B * A`. -/
+def matCommList {ι : Type} (univ : List ι) (A B : ι → ι → Int) (i j : ι) : Int :=
+  matMulList univ A B i j - matMulList univ B A i j
+
+private theorem foldl_sum_eq_zero {ι : Type} (f : ι → Int) :
+    ∀ (xs : List ι) (acc : Int), (∀ k ∈ xs, f k = 0) →
+      xs.foldl (fun a k => a + f k) acc = acc
+  | [], acc, _ => rfl
+  | x :: xs, acc, h => by
+      dsimp only [List.foldl]
+      have hx : f x = 0 := h x (List.Mem.head _)
+      rw [hx, Int.add_zero]
+      exact foldl_sum_eq_zero f xs acc (fun k hk => h k (List.Mem.tail _ hk))
+
+private theorem foldl_sum_single {ι : Type} [DecidableEq ι] (f : ι → Int) (k0 : ι) :
+    ∀ (xs : List ι) (acc : Int), xs.Nodup → k0 ∈ xs →
+      (∀ k ∈ xs, k ≠ k0 → f k = 0) →
+      xs.foldl (fun a k => a + f k) acc = acc + f k0
+  | [], _, _, hmem, _ => nomatch hmem
+  | x :: xs, acc, hnd, hmem, hzero => by
+      dsimp only [List.foldl]
+      cases hnd with
+      | cons hnotin hnd_xs =>
+        by_cases hxk : x = k0
+        · subst hxk
+          have hrest : ∀ k ∈ xs, f k = 0 := fun k hk =>
+            hzero k (List.Mem.tail _ hk) (fun heq => hnotin (heq ▸ hk))
+          exact foldl_sum_eq_zero f xs (acc + f x) hrest
+        · have hk_xs : k0 ∈ xs := by
+            cases hmem with
+            | head => exact absurd rfl hxk
+            | tail _ h2 => exact h2
+          have hfx : f x = 0 := hzero x (List.Mem.head _) hxk
+          rw [hfx, Int.add_zero]
+          exact foldl_sum_single f k0 xs acc hnd_xs hk_xs
+            (fun k hk hne => hzero k (List.Mem.tail _ hk) hne)
+
+/-- Исправленная теорема сдвига носителя дефекта:
+    заменено `C₁ j j' = 0` на истинное условие `C₁ j i' = 0` в `(C₁ * X) j u`. -/
+theorem monomial_shift_escapes_so {ι : Type} [DecidableEq ι]
+    (univ : List ι) (hnd : univ.Nodup)
+    (X C₁ : ι → ι → Int) (u i i' j j' : ι)
+    (hi : i ∈ univ) (hi' : i' ∈ univ) (hj' : j' ∈ univ)
+    (hXui : X u i = 1 ∨ X u i = -1)
+    (hCij : C₁ i j = 2 ∨ C₁ i j = -2)
+    (hX_row_u : ∀ k ∈ univ, k ≠ i → X u k = 0)
+    (hX_col_u : ∀ k ∈ univ, k ≠ i' → X k u = 0)
+    (hX_row_j : ∀ k ∈ univ, k ≠ j' → X j k = 0)
+    (hC_ui' : C₁ u i' = 0)
+    (hC_j'u : C₁ j' u = 0)
+    (hC_ji' : C₁ j i' = 0) :
+    ¬ (∀ x y, matCommList univ X C₁ x y + matCommList univ X C₁ y x = 0) := by
+  have hXC_uj : matMulList univ X C₁ u j = X u i * C₁ i j := by
+    unfold matMulList
+    rw [foldl_sum_single (fun k => X u k * C₁ k j) i univ 0 hnd hi
+      (fun k hk hne => by rw [hX_row_u k hk hne]; simp), Int.zero_add]
+  have hCX_uj : matMulList univ C₁ X u j = C₁ u i' * X i' j := by
+    unfold matMulList
+    rw [foldl_sum_single (fun k => C₁ u k * X k j) i' univ 0 hnd hi'
+      (fun k hk hne => by rw [hX_col_u k hk hne]; simp), Int.zero_add]
+  have hXC_ju : matMulList univ X C₁ j u = X j j' * C₁ j' u := by
+    unfold matMulList
+    rw [foldl_sum_single (fun k => X j k * C₁ k u) j' univ 0 hnd hj'
+      (fun k hk hne => by rw [hX_row_j k hk hne]; simp), Int.zero_add]
+  have hCX_ju : matMulList univ C₁ X j u = C₁ j i' * X i' u := by
+    unfold matMulList
+    rw [foldl_sum_single (fun k => C₁ j k * X k u) i' univ 0 hnd hi'
+      (fun k hk hne => by rw [hX_col_u k hk hne]; simp), Int.zero_add]
+  apply not_isSkewMat_of_sym_nonzero (matCommList univ X C₁) u j
+  dsimp only [matCommList]
+  rw [hXC_uj, hCX_uj, hXC_ju, hCX_ju, hC_ui', hC_j'u, hC_ji']
+  rcases hXui with h1 | hm1 <;> rcases hCij with h2 | hm2 <;> simp [h1, hm1, h2, hm2]
 end CliffordOdd.RankJump
