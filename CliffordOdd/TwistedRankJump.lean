@@ -132,4 +132,74 @@ theorem monomial_shift_escapes_so {ι : Type} [DecidableEq ι]
   dsimp only [matCommList]
   rw [hXC_uj, hCX_uj, hXC_ju, hCX_ju, hC_ui', hC_j'u, hC_ji']
   rcases hXui with h1 | hm1 <;> rcases hCij with h2 | hm2 <;> simp [h1, hm1, h2, hm2]
+/-- Конструктивный пробой `so(2^n - 2)` для произвольного `n ≥ 4`:
+    для кубического твиста `F = cubicCochain ⟨0, _⟩ ⟨1, _⟩ ⟨2, _⟩`
+    уже коммутатор длины 2 `C₁ = [L_0^(F), R_2^(F)]` имеет нулевой элемент в `(6, 3)`
+    и дефект `±2` в транспонированной позиции `(3, 6)`, следовательно `¬ IsSkewMat C₁`. -/
+theorem cubic_twist_escapes_so_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n) :
+    let e0 : Fin n := ⟨0, by omega⟩
+    let e1 : Fin n := ⟨1, by omega⟩
+    let e2 : Fin n := ⟨2, by omega⟩
+    let F := CliffordGeneralParity.cubicCochain e0 e1 e2
+    ¬ IsSkewMat (CliffordGeneralParity.matComm
+      (CliffordGeneralParity.compressedL F e0)
+      (CliffordGeneralParity.compressedR F e2)) := by
+  intro e0 e1 e2 F
+  have hpow : 16 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide) hn
+  let i : CliffordGeneralParity.WorkIdx n := ⟨2, by omega⟩
+  let j : CliffordGeneralParity.WorkIdx n := ⟨5, by omega⟩
+  have hx_e0_j : (CliffordGeneralParity.xorIdx (CliffordGeneralParity.genIdx e0) (CliffordGeneralParity.embedWork j)).val = 7 := by
+    dsimp [CliffordGeneralParity.xorIdx, CliffordGeneralParity.genIdx, CliffordGeneralParity.embedWork, e0, j]
+    decide
+  have hx_j_e2 : (CliffordGeneralParity.xorIdx (CliffordGeneralParity.embedWork j) (CliffordGeneralParity.genIdx e2)).val = 2 := by
+    dsimp [CliffordGeneralParity.xorIdx, CliffordGeneralParity.genIdx, CliffordGeneralParity.embedWork, e2, j]
+    decide
+  have hx_e0_i : (CliffordGeneralParity.xorIdx (CliffordGeneralParity.genIdx e0) (CliffordGeneralParity.embedWork i)).val = 2 := by
+    dsimp [CliffordGeneralParity.xorIdx, CliffordGeneralParity.genIdx, CliffordGeneralParity.embedWork, e0, i]
+    decide
+  have hx_i_e2 : (CliffordGeneralParity.xorIdx (CliffordGeneralParity.embedWork i) (CliffordGeneralParity.genIdx e2)).val = 7 := by
+    dsimp [CliffordGeneralParity.xorIdx, CliffordGeneralParity.genIdx, CliffordGeneralParity.embedWork, e2, i]
+    decide
+  apply commutator_escapes_so_of_asymmetric_defect i j
+  · rw [CliffordGeneralParity.cubic_comm_pm_two_iff_defectSupport]
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · apply Fin.ext
+      dsimp [CliffordGeneralParity.xorIdx, CliffordGeneralParity.genIdx, CliffordGeneralParity.embedWork, e0, e2, i, j]
+      decide
+    · dsimp [CliffordGeneralParity.inWorkMask]
+      rw [hx_e0_j]
+      simp only [Bool.and_eq_true, decide_eq_true_eq]
+      omega
+    · dsimp [CliffordGeneralParity.inWorkMask]
+      rw [hx_j_e2]
+      simp only [Bool.and_eq_true, decide_eq_true_eq]
+      omega
+    · dsimp [CliffordGeneralParity.CubicSupport.defectSupport, CliffordGeneralParity.embedWork, e0, e1, e2, j]
+      decide
+  · have hL : CliffordGeneralParity.inWorkMask (CliffordGeneralParity.xorIdx (CliffordGeneralParity.genIdx e0) (CliffordGeneralParity.embedWork i)) = true := by
+      dsimp [CliffordGeneralParity.inWorkMask]
+      rw [hx_e0_i]
+      simp only [Bool.and_eq_true, decide_eq_true_eq]
+      omega
+    have hR : CliffordGeneralParity.inWorkMask (CliffordGeneralParity.xorIdx (CliffordGeneralParity.embedWork i) (CliffordGeneralParity.genIdx e2)) = true := by
+      dsimp [CliffordGeneralParity.inWorkMask]
+      rw [hx_i_e2]
+      simp only [Bool.and_eq_true, decide_eq_true_eq]
+      omega
+    rw [CliffordGeneralParity.matComm_LR_interior_entry F e0 e2 j i hL hR]
+    split
+    · have hcob : CliffordGeneralParity.coboundary3 F (CliffordGeneralParity.genIdx e0) (CliffordGeneralParity.embedWork i) (CliffordGeneralParity.genIdx e2) = 1 := by
+        have hne : CliffordGeneralParity.coboundary3 F (CliffordGeneralParity.genIdx e0) (CliffordGeneralParity.embedWork i) (CliffordGeneralParity.genIdx e2) ≠ -1 := by
+          rw [CliffordGeneralParity.coboundary3_cubicCochain_eq_neg_one_iff,
+              CliffordGeneralParity.CubicSupport.coboundaryBit_gen_eq_defectSupport]
+          dsimp [CliffordGeneralParity.CubicSupport.defectSupport, CliffordGeneralParity.embedWork, e0, e1, e2, i]
+          decide
+        rcases CliffordGeneralParity.coboundary3_pm_one F (CliffordGeneralParity.genIdx e0) (CliffordGeneralParity.embedWork i) (CliffordGeneralParity.genIdx e2) with h1 | hm1
+        · exact h1
+        · exact absurd hm1 hne
+      rw [hcob]
+      simp
+    · rfl
+
 end CliffordOdd.RankJump
+
