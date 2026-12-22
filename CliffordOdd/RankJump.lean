@@ -208,4 +208,87 @@ theorem cubic_twist_escapes_so_for_all_n_ge_4 (n : Nat) (hn : 4 ≤ n) :
       rw [hcob]; simp
     · rfl
 
+/-- Симметрическая часть матрицы: `symPart M = M + Mᵀ`. -/
+def symPart {ι : Type} (M : ι → ι → Int) (i j : ι) : Int :=
+  M i j + M j i
+
+theorem symPart_isSymMat {ι : Type} (M : ι → ι → Int) : IsSymMat (symPart M) := by
+  intro i j; dsimp [symPart]; omega
+
+/-- Если `M` не кососимметрична, её симметрическая часть `symPart M` ненулевая. -/
+theorem exists_symPart_nonzero_of_not_isSkewMat {ι : Type} {M : ι → ι → Int}
+    (h : ¬ IsSkewMat M) : ∃ i j : ι, symPart M i j ≠ 0 := by
+  by_contra hall
+  apply h
+  intro i j
+  have hij : symPart M j i = 0 := by
+    by_contra hne
+    exact hall ⟨j, i, hne⟩
+  dsimp [symPart] at hij; omega
+
+/-- Элементарная симметрическая матрица `S_{u,v} = E_{u,v} + E_{v,u}` (`u ≠ v`). -/
+def elemSym {ι : Type} [DecidableEq ι] (u v : ι) (i j : ι) : Int :=
+  (if i = u ∧ j = v then 1 else 0) + (if i = v ∧ j = u then 1 else 0)
+
+/-- Элементарная кососимметрическая матрица `A_{u,v} = E_{u,v} - E_{v,u}` (`u ≠ v`). -/
+def elemSkew {ι : Type} [DecidableEq ι] (u v : ι) (i j : ι) : Int :=
+  (if i = u ∧ j = v then 1 else 0) - (if i = v ∧ j = u then 1 else 0)
+
+theorem elemSkew_isSkewMat {ι : Type} [DecidableEq ι] (u v : ι) :
+    IsSkewMat (elemSkew u v) := by
+  intro i j; dsimp [elemSkew]; split_ifs <;> omega
+
+/-- Коммутатор `[S_{u,v}, A_{u,v}] = 2(E_{u,u} - E_{v,v})` (картановская диагональ `sl`). -/
+theorem comm_elemSym_elemSkew_full {ι : Type} [DecidableEq ι]
+    (univ : List ι) (hnd : univ.Nodup) (u v : ι)
+    (hu : u ∈ univ) (hv : v ∈ univ) (huv : u ≠ v) (x y : ι) :
+    matCommList univ (elemSym u v) (elemSkew u v) x y =
+      (if x = u ∧ y = u then 2 else 0) - (if x = v ∧ y = v then 2 else 0) := by
+  have hSA : matMulList univ (elemSym u v) (elemSkew u v) x y =
+      (if x = u ∧ y = u then 1 else 0) - (if x = v ∧ y = v then 1 else 0) := by
+    unfold matMulList
+    by_cases hxu : x = u
+    · rw [foldl_sum_single (fun k => elemSym u v x k * elemSkew u v k y) v univ 0 hnd hv
+        (fun k _ hkv => by dsimp [elemSym]; split_ifs <;> simp_all)]
+      dsimp [elemSym, elemSkew]; split_ifs <;> simp_all
+    · by_cases hxv : x = v
+      · rw [foldl_sum_single (fun k => elemSym u v x k * elemSkew u v k y) u univ 0 hnd hu
+          (fun k _ hku => by dsimp [elemSym]; split_ifs <;> simp_all)]
+        dsimp [elemSym, elemSkew]; split_ifs <;> simp_all
+      · rw [foldl_sum_eq_zero _ univ 0 (fun k _ => by dsimp [elemSym]; split_ifs <;> simp_all)]
+        split_ifs <;> simp_all
+  have hAS : matMulList univ (elemSkew u v) (elemSym u v) x y =
+      (if x = v ∧ y = v then 1 else 0) - (if x = u ∧ y = u then 1 else 0) := by
+    unfold matMulList
+    by_cases hxu : x = u
+    · rw [foldl_sum_single (fun k => elemSkew u v x k * elemSym u v k y) v univ 0 hnd hv
+        (fun k _ hkv => by dsimp [elemSkew]; split_ifs <;> simp_all)]
+      dsimp [elemSkew, elemSym]; split_ifs <;> simp_all
+    · by_cases hxv : x = v
+      · rw [foldl_sum_single (fun k => elemSkew u v x k * elemSym u v k y) u univ 0 hnd hu
+          (fun k _ hku => by dsimp [elemSkew]; split_ifs <;> simp_all)]
+        dsimp [elemSkew, elemSym]; split_ifs <;> simp_all
+      · rw [foldl_sum_eq_zero _ univ 0 (fun k _ => by dsimp [elemSkew]; split_ifs <;> simp_all)]
+        split_ifs <;> simp_all
+  dsimp [matCommList]; rw [hSA, hAS]; split_ifs <;> simp_all
+
+/-- Квадрат `S_{u,v} * S_{u,v} = E_{u,u} + E_{v,v}` (ненулевой след `2 ≠ 0`, выход из `sl` в `gl`). -/
+theorem elemSym_sq_diag {ι : Type} [DecidableEq ι]
+    (univ : List ι) (hnd : univ.Nodup) (u v : ι)
+    (hu : u ∈ univ) (hv : v ∈ univ) (huv : u ≠ v) (x y : ι) :
+    matMulList univ (elemSym u v) (elemSym u v) x y =
+      (if x = u ∧ y = u then 1 else 0) + (if x = v ∧ y = v then 1 else 0) := by
+  unfold matMulList
+  by_cases hxu : x = u
+  · rw [foldl_sum_single (fun k => elemSym u v x k * elemSym u v k y) v univ 0 hnd hv
+      (fun k _ hkv => by dsimp [elemSym]; split_ifs <;> simp_all)]
+    dsimp [elemSym]; split_ifs <;> simp_all
+  · by_cases hxv : x = v
+    · rw [foldl_sum_single (fun k => elemSym u v x k * elemSym u v k y) u univ 0 hnd hu
+        (fun k _ hku => by dsimp [elemSym]; split_ifs <;> simp_all)]
+      dsimp [elemSym]; split_ifs <;> simp_all
+    · rw [foldl_sum_eq_zero _ univ 0 (fun k _ => by dsimp [elemSym]; split_ifs <;> simp_all)]
+      split_ifs <;> simp_all
+
 end CliffordOdd.RankJump
+
