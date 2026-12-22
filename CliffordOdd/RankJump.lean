@@ -367,17 +367,17 @@ theorem elemSym_sq_diag {ι : Type} [DecidableEq ι]
     · rw [foldl_sum_single (fun k => elemSym u v x k * elemSym u v k y) u univ 0 hnd hu
         (fun k _ hku => by
           dsimp [elemSym]
-          rw [ite_eq_right (fun h => huv (hxv.symm.trans h.1)), ite_eq_right (fun h => hku h.2)]
+          rw [ite_eq_right (fun h => huv.symm (hxv.symm.trans h.1)), ite_eq_right (fun h => hku h.2)]
           simp)]
       dsimp [elemSym]
-      rw [ite_eq_right (fun h => huv (hxv.symm.trans h.1)), ite_eq_left ⟨hxv, rfl⟩,
+      rw [ite_eq_right (fun (h : x = u ∧ _) => huv.symm (hxv.symm.trans h.1)), ite_eq_left ⟨hxv, rfl⟩,
           ite_eq_right (fun h => huv h.2),
           ite_eq_right (fun h => huv h.1)]
       by_cases hyv : y = v
       · rw [ite_eq_left ⟨rfl, hyv⟩, ite_eq_left ⟨hxv, hyv⟩,
-            ite_eq_right (fun h => huv (hxv.symm.trans h.1))]; decide
+            ite_eq_right (fun h => huv.symm (hxv.symm.trans h.1))]; decide
       · rw [ite_eq_right (fun h => hyv h.2), ite_eq_right (fun h => hyv h.2),
-            ite_eq_right (fun h => huv (hxv.symm.trans h.1))]; decide
+            ite_eq_right (fun h => huv.symm (hxv.symm.trans h.1))]; decide
     · rw [foldl_sum_eq_zero _ univ 0 (fun k _ => by
         dsimp [elemSym]
         rw [ite_eq_right (fun h => hxu h.1), ite_eq_right (fun h => hxv h.1)]
