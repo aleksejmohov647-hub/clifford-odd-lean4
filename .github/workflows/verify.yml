@@ -25,12 +25,16 @@ jobs:
       - name: Build library
         run: lake build --wfail
 
-      - name: Verify EVERY .lean file individually
+      - name: Verify EVERY user .lean file individually
         run: |
-          find . -name '*.lean' -not -path './.lake/*' -not -path './lakefile.lean' | sort | while read -r file; do
-            echo "=== Checking: $file ==="
-            lake env lean "$file"
-          done
+          set -e
+          count=0
+          while IFS= read -r file; do
+            count=$((count + 1))
+            echo "=== [$count] Checking: $file ==="
+            lake env lean -DwarningAsError=true "$file"
+          done < <(find . -name '*.lean' -not -path './.lake/*' -not -path './lakefile.lean' | sort)
+          echo "Total verified files: $count"
 
       - name: Check for sorry and custom axioms everywhere
         run: |
