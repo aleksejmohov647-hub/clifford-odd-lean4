@@ -25,9 +25,16 @@ jobs:
       - name: Build library
         run: lake build --wfail
 
-      - name: Check for sorry and custom axioms
+      - name: Verify EVERY .lean file individually
         run: |
-          if grep -rnE '\b(sorry|admit|axiom)\b' CliffordOdd/; then
+          find . -name '*.lean' -not -path './.lake/*' -not -path './lakefile.lean' | sort | while read -r file; do
+            echo "=== Checking: $file ==="
+            lake env lean "$file"
+          done
+
+      - name: Check for sorry and custom axioms everywhere
+        run: |
+          if grep -rnE --include='*.lean' --exclude-dir='.lake' '\b(sorry|admit|axiom)\b' .; then
             exit 1
           else
             code=$?
