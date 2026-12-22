@@ -22,17 +22,17 @@ jobs:
           "$HOME/.elan/bin/elan" toolchain install "$TOOLCHAIN"
           "$HOME/.elan/bin/elan" default "$TOOLCHAIN"
 
-      - name: Build library
-        run: lake build --wfail
-
-      - name: Verify EVERY user .lean file individually
+      - name: Build and verify EVERY user .lean file
         run: |
           set -e
           count=0
           while IFS= read -r file; do
             count=$((count + 1))
-            echo "=== [$count] Checking: $file ==="
-            lake env lean -DwarningAsError=true "$file"
+            module="${file#./}"
+            module="${module%.lean}"
+            module="${module//\//.}"
+            echo "=== [$count] Checking: $file (module $module) ==="
+            lake build --wfail "$module"
           done < <(find . -name '*.lean' -not -path './.lake/*' -not -path './lakefile.lean' | sort)
           echo "Total verified files: $count"
 
