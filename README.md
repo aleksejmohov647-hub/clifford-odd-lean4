@@ -1,39 +1,95 @@
-# clifford-odd-lean4
+<div align="center">
 
-Standalone Lean 4 formalization (`Init` only, no Mathlib, compiled with `lake build --wfail`) of compressed twisted Clifford commutators: parity split (`+1/-1` vs `+2/-2`), cubic defect support, gauge invariance and interior 3-coboundary recovery, `2^k` commutator scaling, and the `n = 4` prototype.
+# Когомологический порог и граничное экранирование в скрученных алгебрах на $\mathbb{F}_2^n$
 
-[Actions](./.github/workflows) | [CliffordOdd.lean](./CliffordOdd.lean) | [OddMat.lean](./CliffordOdd/OddMat.lean) | [GeneralParity.lean](./CliffordOdd/GeneralParity.lean) | [GaugeRecovery.lean](./CliffordOdd/GaugeRecovery.lean) | [ParityLatticeBridge.lean](./CliffordOdd/ParityLatticeBridge.lean) | [lakefile.toml](./lakefile.toml)
+[![Lean 4](https://shields.io)](https://lean-lang.org)
+[![Sorry](https://shields.io)](#проверка-и-сборка)
+[![Core](https://shields.io)](#проверка-и-сборка)
+[![Base Cl(4,0) DOI](https://shields.io)](https://zenodo.org)
 
-## Overview
+[![1. Фазовый переход](https://shields.io)](#1-фазовый-переход-n--3--n--4)
+[![2. Базис Шевалле](https://shields.io)](#2-базис-шевалле-mathfraksl2n-2-для-всех-n--4)
+[![3. Порог Фано](https://shields.io)](#3-экранирование-плоскости-фано-pg22)
+[![4. Калибровка](https://shields.io)](#4-калибровочная-инвариантность-3-кограницы)
+[![5. Индукция](https://shields.io)](#5-конструктивный-граф-вращений-и-индукция-n-to-n1)
+[![6. Предел Пеано](https://shields.io)](#6-ассоциативный-предел-и-преарифметика)
 
-When left and right twisted Clifford multiplication operators are restricted from the full `2 ^ n`-element basis to the proper non-trivial subspace `WorkIdx n = Fin (2 ^ n - 2)` (dropping the two boundary channels `0` and `2 ^ n - 1`), their commutators `[L_a, R_b]` fail to vanish identically. Instead, the matrix entries separate cleanly by parity into two disjoint regimes:
+</div>
 
-1. **Boundary-induced odd entries (`+1` / `-1`).** Occur if and only if exactly one of the two intermediate multiplication paths leaves `WorkIdx n` by hitting `{0, 2 ^ n - 1}` (`matComm_LR_odd_iff_single_boundary`).
-2. **Interior cohomological entries (`+2` / `-2`).** Occur if and only if both intermediate paths stay inside `WorkIdx n` and the 3-coboundary `coboundary3` evaluates to `-1` (`matComm_LR_pm_two_iff_interior_defect`), factoring the interior matrix entry through `1 - coboundary3`.
+---
 
-## Novelty & Key Contributions
+> [!IMPORTANT]
+> **Основной результат:** На выколотом гиперкубе $W_n = \mathbb{F}_2^n \setminus \{0, \omega\}$ с поглощающими границами ($e_0 = e_\omega = 0$) сжатые сдвиги с кубической 2-коцепью $D_{0,1,2}$ ($\partial F = -1$) при $n = 3$ замкнуты в $\mathfrak{so}(6, \mathbb{Z})$. Начиная с $n = 4$ ($\dim W_4 = 14$), $W_n$ впервые вмещает плоскость Фано $PG(2,2)$ без касания полюсов $\{0, \omega\}$, что запускает каскадный рост ранга алгебры Ли:
+> $$\mathfrak{so}(2^n-2) \longrightarrow \mathfrak{sl}\!\left(2^n-2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \longrightarrow \mathfrak{gl}\!\left(2^n-2, \mathbb{Z}\!\left[\tfrac{1}{2}\right]\right) \longrightarrow \mathfrak{u}\!\left(2^n-2, \mathbb{Z}\!\left[\tfrac{1}{2}, i\right]\right)$$
 
-- **Exact separation of truncation effects from cohomological obstruction.** Rather than treating compressed non-associativity as an unstructured perturbation, the formalization proves an exact entrywise dichotomy on `WorkIdx n = Fin (2 ^ n - 2)` for general `n`: odd entries (`±1`) isolate boundary truncation at `{0, 2 ^ n - 1}`, while even non-zero entries (`±2`) detect non-trivial 3-coboundary defects (`coboundary3 = -1`) strictly inside the workspace.
-- **Explicit cubic defect characterization.** For cubic generators, the support of `±2` commutator entries matches the combinatorial `defectSupport` predicate identically (`CubicSupport.coboundaryBit_gen_eq_defectSupport`, `cubic_comm_pm_two_iff_defectSupport`).
-- **Gauge-invariant defect locus and interior recovery.** The positions carrying `±2` entries remain invariant under the twisted gauge action, allowing `coboundary3` to be recovered from interior commutator data (`CliffordOdd/GaugeRecovery.lean`).
-- **Division-free `2^k` commutator scaling bridge.** Bridges `List.foldl` sums and recursive matrix sums to establish exact `2^k` scaling under iterated commutators `matCommRec` over `Z`, avoiding rational division (`CliffordOdd/ParityLatticeBridge.lean`).
-- **Self-contained kernel verification.** Built exclusively on Lean 4 core `Init` with zero Mathlib dependencies, zero `sorry`, zero custom axioms, and strict warning rejection (`lake build --wfail`).
+---
 
-## Files
+## Основные теоремы
 
-- [CliffordOdd.lean](./CliffordOdd.lean) — root library module
-- [CliffordOdd/OddMat.lean](./CliffordOdd/OddMat.lean) — frozen `n = 4` prototype (`Fin 16` basis, `Fin 14` working subspace, ranks `14`, `17`, `18`)
-- [CliffordOdd/GeneralParity.lean](./CliffordOdd/GeneralParity.lean) — general-`n` parity split (`+1/-1` vs `+2/-2`) and cubic defect support
-- [CliffordOdd/GaugeRecovery.lean](./CliffordOdd/GaugeRecovery.lean) — gauge group invariance of `+2/-2` positions and interior recovery of `coboundary3`
-- [CliffordOdd/ParityLatticeBridge.lean](./CliffordOdd/ParityLatticeBridge.lean) — equivalence of `foldl` and recursive sums, plus `2^k` scaling under `matCommRec`
-- [lakefile.toml](./lakefile.toml) — Lake build config (`defaultTargets = ["CliffordOdd"]`)
-- [lean-toolchain](./lean-toolchain) — pinned Lean 4 toolchain
+### 1. Фазовый переход $n = 3 \leftrightarrow n \ge 4$
+* **Файл:** [`PhaseTransition.lean`](./PhaseTransition.lean)
+* **Теоремы:** `dimension_four_phase_transition`, `dimension_three_screened_in_so6`, `dimension_four_escapes_so14`
+* **Уравнения и суть:** Сжатые операторы умножения определяются усечением на полюсах $\{0, \omega\}$ ($\omega = 2^n - 1$):
+  $$(L_a)_{i,j} = F(e_a, j)\,\delta_{e_a \oplus j,\, i}, \qquad (R_b)_{i,j} = F(j, e_b)\,\delta_{j \oplus e_b,\, i}, \qquad i,j \in W_n.$$
+  При $n = 3$ для любой 2-коцепи $F$ выполняется $[L_a, R_b] \in \mathfrak{so}(6, \mathbb{Z})$. При $n \ge 4$ для кубической коцепи $F(x,y) = (-1)^{x_0 y_1 y_2}$ коммутатор порождает симметричные матрицы единичного ранга $S_{u,v} = E_{u,v} + E_{v,u}$ и поднимает алгебру до $\mathfrak{gl}(2^n - 2)$ и унитарной алгебры $\mathfrak{u}(2^n - 2, \mathbb{Z}[\frac{1}{2}, i])$.
 
-## Verified Theorems
+### 2. Базис Шевалле $\mathfrak{sl}(2^n-2)$ для всех $n \ge 4$
+* **Файл:** [`BridgeCliffordSl.lean`](./BridgeCliffordSl.lean)
+* **Теоремы:** `cubic_twist_generates_chevalley_basis_for_all_n_ge_4`, `chevalley_basis_from_skew_and_sym`
+* **Уравнения и суть:** Явная конструкция всех корневых и картановских элементов без использования теорем классификации Дынкина:
+  $$E_{u,v} = \frac{1}{2}\big((E_{u,v} - E_{v,u}) + (E_{u,v} + E_{v,u})\big), \qquad H_{u,v} = [E_{u,v}, E_{v,u}] = E_{u,u} - E_{v,v}.$$
 
-### `CliffordGeneralParity` ([GeneralParity.lean](./CliffordOdd/GeneralParity.lean))
+### 3. Экранирование плоскости Фано $PG(2,2)$
+* **Файлы:** [`PhaseTransition.lean`](./PhaseTransition.lean), [`ProjectiveFano.lean`](./ProjectiveFano.lean)
+* **Теоремы:** `no_fano_in_W3`, `fanoEmbeddingGe4`
+* **Уравнения и суть:** Ненулевой ассоциатор $(e_x \cdot_F e_y) \cdot_F e_z = (\partial F)(x,y,z)\,e_x \cdot_F (e_y \cdot_F e_z)$ с $\partial F = -1$ требует тройки, порождающей подпространство размерности $3$ (плоскость Фано $PG(2,2)$). Доказано, что $\forall \varphi : PG(2,2) \hookrightarrow \mathbb{F}_2^3 \setminus \{0\},\ \omega \in \operatorname{Im}(\varphi)$ (граница обнуляет дефект), тогда как при $n \ge 4$ существует $\varphi : PG(2,2) \hookrightarrow W_n$.
 
-- `matComm_LR_entry`, `matComm_LR_interior_entry` — entry formula on `WorkIdx n = Fin (2 ^ n - 2)` and factorization via `1 - coboundary3`
-- `matComm_LR_odd_iff_single_boundary` — odd entries occur iff one intermediate step hits `{0, 2 ^ n - 1}`
-- `matComm_LR_pm_two_iff_interior_defect` — entries `2` or `-2` occur iff both steps stay in `WorkIdx n` and `coboundary3 = -1`
-- `CubicSupport.coboundaryBit_gen_eq_defectSupport`, `cubic_comm_pm_two_iff_defectSupport` — exact identification of cubic `±2` support with `defectSupport`
+### 4. Калибровочная инвариантность 3-кограницы
+* **Файлы:** [`Z4Transition.lean`](./Z4Transition.lean), [`RankJump.lean`](./RankJump.lean)
+* **Теоремы:** `coboundary3_applyGauge`, `applyGauge_preserves_escape_so`
+* **Уравнения и суть:** При диагональной знаковой калибровке $F^\gamma(x,y) = \gamma(x)\gamma(y)\gamma(x \oplus y)F(x,y)$ 3-кограница остаётся неизменной:
+  $$(\partial F^\gamma)(x,y,z) = (\partial F)(x,y,z) = F(y,z)\,F(x \oplus y, z)\,F(x, y \oplus z)\,F(x,y).$$
+  Следовательно, выход из $\mathfrak{so}(2^n - 2)$ зависит только от класса когомологий $[\partial F] \in H^3(\mathbb{Z}_2^n, \mathbb{Z}_2)$.
+
+### 5. Конструктивный граф вращений и индукция $n \to n+1$
+* **Файл:** [`SkewTransport.lean`](./SkewTransport.lean)
+* **Теоремы:** `reach4_all`, `liftLower_comm`, `liftUpper_comm`, `reach_all_ge_4`
+* **Уравнения и суть:** Порождение всех элементарных поворотов $K_{u,v} = E_{u,v} - E_{v,u}$ на $W_n$ из сжатых генераторов за счёт граничного обнуления на $\{0, \omega\}$ и перенос связности $W_n \to W_{n+1}$ через изоляцию полукубов ($a < n$) и переброс через экватор ($a = n$). Базовый случай $n = 4$ согласован с целочисленной решёткой $\mathrm{Cl}(4,0) \subset \mathfrak{so}(14, \mathbb{Z})$ индекса $2^{50}$ ([Zenodo DOI: 10.5281/zenodo.25372742](https://zenodo.org)).
+
+### 6. Ассоциативный предел и преарифметика
+* **Файлы:** [`PreArithCore.lean`](./PreArithCore.lean), [`PeanoLimit.lean`](./PeanoLimit.lean)
+* **Теоремы:** `peano_associative_limit`, `boundary_inversion_defect`
+* **Уравнения и суть:** Классическая ассоциативная арифметика и стандартная групповая алгебра $\mathbb{Z}[\mathbb{Z}_2^n]$ получаются в плоском пределе $\partial F \equiv +1$ при снятии граничного усечения.
+
+---
+
+## Сводка по размерностям
+
+| $n$ | $\dim W_n$ | $PG(2,2) \subset W_n$ | Порождаемая алгебра Ли ($\partial F = -1$) | Статус в коде |
+| :---: | :---: | :---: | :--- | :---: |
+| **$3$** | $6$ | Нет ($\omega = 7$ задет) | $\mathfrak{so}(6, \mathbb{Z})$ | Верифицировано |
+| **$4$** | $14$ | Да (первый порог) | $\mathfrak{sl}(14) \to \mathfrak{gl}(14) \to \mathfrak{u}(14, \mathbb{Z}[\frac{1}{2}, i])$ | Верифицировано |
+| **$n \ge 5$** | $2^n - 2$ | Да | $\mathfrak{sl}(2^n-2) \to \mathfrak{gl}(2^n-2) \to \mathfrak{u}(2^n-2, \mathbb{Z}[\frac{1}{2}, i])$ | Индукция $n \to n+1$ |
+
+---
+
+## Проверка и сборка
+
+Код написан исключительно на базовом ядре **Lean 4 (`Init`)** без `Mathlib` и без `sorry`.
+
+<details>
+<summary><b>Команды проверки компилятором и аксиом</b></summary>
+
+```bash
+lean -DwarningAsError=true SkewTransport.lean
+lean -DwarningAsError=true BridgeCliffordSl.lean
+lean -DwarningAsError=true PhaseTransition.lean
+```
+
+```lean
+import PhaseTransition
+#print axioms CliffordOdd.PhaseTransition.dimension_four_phase_transition
+-- Ожидаемый вывод: [propext, Classical.choice, Quot.sound]
+```
+
+</details>
